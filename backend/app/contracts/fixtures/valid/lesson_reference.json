@@ -1,0 +1,8 @@
+{
+  "lesson_id": "lesson_candidate_001",
+  "version": 1,
+  "title": "Index orders.customer_id for read-heavy lookup queries on PostgreSQL 13-17",
+  "lifecycle_status": "VERIFIED",
+  "scope_match": "COMPATIBLE",
+  "verification_id": "ver_alpha_001"
+}

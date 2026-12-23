@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "source_agent_id": "agent_alpha",
+  "source_run_id": "run_alpha_001",
+  "source_task_id": "task_slow_query_001",
+  "source_type": "AGENT_RUN",
+  "source_reference": "run_alpha_001: completed simulated diagnosis run",
+  "created_at": "2026-12-24T10:00:02Z",
+  "prompt_version": "alpha-v1.0.0",
+  "provider": "fake",
+  "model_id": "fake-deterministic-v1",
+  "execution_trace_reference": "trace_run_alpha_001"
+}

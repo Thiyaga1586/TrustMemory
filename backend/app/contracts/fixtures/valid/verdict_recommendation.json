@@ -1,0 +1,7 @@
+{
+  "recommended_status": "VERIFIED",
+  "rationale": "Simulated verifier: all four atomic claims were supported on the compatible fixture.",
+  "limitations": [
+    "FAKE verifier output; not independent evidence."
+  ]
+}

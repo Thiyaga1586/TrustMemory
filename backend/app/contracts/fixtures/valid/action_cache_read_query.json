@@ -1,0 +1,8 @@
+{
+  "action_id": "cache_read_query",
+  "action_version": "1.0",
+  "fixture_id": "fixture_pg_orders_v1",
+  "database_engine": "POSTGRESQL",
+  "query_template_id": "query_template_orders_lookup",
+  "ttl_seconds": 60
+}

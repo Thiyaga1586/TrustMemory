@@ -1,0 +1,10 @@
+{
+  "action_id": "retry_with_backoff",
+  "action_version": "1.0",
+  "fixture_id": "fixture_pg_orders_v1",
+  "database_engine": "POSTGRESQL",
+  "max_attempts": 3,
+  "initial_delay_ms": 100,
+  "maximum_delay_ms": 800,
+  "deadline_ms": 5000
+}

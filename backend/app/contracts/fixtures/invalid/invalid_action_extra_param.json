@@ -1,0 +1,14 @@
+{
+  "action_id": "create_index",
+  "action_version": "1.0",
+  "fixture_id": "fixture_pg_orders_v1",
+  "database_engine": "POSTGRESQL",
+  "table_id": "orders",
+  "column_ids": [
+    "customer_id"
+  ],
+  "expected_effects": [
+    "reduce lookup latency for query_template_orders_lookup"
+  ],
+  "where_clause": "customer_id > 0"
+}

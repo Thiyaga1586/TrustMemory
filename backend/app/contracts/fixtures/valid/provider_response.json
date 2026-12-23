@@ -1,0 +1,49 @@
+{
+  "request_id": "prov_req_alpha_001",
+  "provider_mode": "FAKE",
+  "provider": "fake",
+  "model_id": "fake-deterministic-v1",
+  "adapter": "FakeProvider",
+  "expected_schema": "AgentReasoningResponse",
+  "output": {
+    "diagnosis": "Sequential scan on orders because customer_id is not indexed.",
+    "fault_type": "SLOW_QUERY",
+    "reasoning_summary": "A B-tree index on orders.customer_id should reduce lookup latency.",
+    "proposed_action": {
+      "action_id": "create_index",
+      "action_version": "1.0",
+      "fixture_id": "fixture_pg_orders_v1",
+      "database_engine": "POSTGRESQL",
+      "table_id": "orders",
+      "column_ids": [
+        "customer_id"
+      ],
+      "expected_effects": [
+        "reduce lookup latency for query_template_orders_lookup"
+      ]
+    },
+    "preconditions": [
+      "table orders exists in fixture_pg_orders_v1"
+    ],
+    "expected_effects": [
+      "reduce lookup latency for query_template_orders_lookup"
+    ],
+    "uncertainties": [
+      "Simulated fixture results do not prove production performance."
+    ],
+    "claims": [
+      "Read-heavy lookups filtering on customer_id benefit from a B-tree index."
+    ],
+    "abstain": false
+  },
+  "parse_error": null,
+  "diagnostic_reference": null,
+  "latency_ms": 3.5,
+  "attempts": 1,
+  "usage": {
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "total_tokens": null
+  },
+  "created_at": "2026-12-24T10:00:01Z"
+}

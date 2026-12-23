@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Index orders.customer_id for read-heavy lookup queries on PostgreSQL 13-17",
+  "description": "For READ_HEAVY PostgreSQL 13-17 workloads where query_template_orders_lookup filters orders by customer_id on a LARGE table without an existing index, creating a B-tree index on orders(customer_id) reduces p95 lookup latency while preserving results.",
+  "fault_type": "SLOW_QUERY",
+  "scope": {
+    "database_engine": "POSTGRESQL",
+    "minimum_database_version": "13.0",
+    "maximum_database_version": "17.0",
+    "fault_type": "SLOW_QUERY",
+    "workload_profile": "READ_HEAVY",
+    "query_pattern": "SELECT ... FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50",
+    "table_size_band": "LARGE",
+    "required_conditions": [
+      "query filters on orders.customer_id using query_template_orders_lookup",
+      "table orders is read-heavy with at least 100000 rows"
+    ],
+    "avoid_conditions": [
+      "workload is WRITE_HEAVY",
+      "an index on orders(customer_id) already exists"
+    ]
+  },
+  "preconditions": [
+    "table orders contains column customer_id",
+    "query_template_orders_lookup filters on orders.customer_id",
+    "no existing index covers orders(customer_id)"
+  ],
+  "avoid_when": [
+    "workload is WRITE_HEAVY",
+    "an equivalent index already exists on orders(customer_id)",
+    "database engine is not PostgreSQL"
+  ],
+  "action": {
+    "action_id": "create_index",
+    "action_version": "1.0",
+    "fixture_id": "fixture_pg_orders_v1",
+    "database_engine": "POSTGRESQL",
+    "table_id": "orders",
+    "column_ids": [
+      "customer_id"
+    ],
+    "expected_effects": [
+      "reduce lookup latency for query_template_orders_lookup"
+    ]
+  },
+  "expected_effects": [
+    "p95 lookup latency for query_template_orders_lookup decreases versus baseline",
+    "result set for query_template_orders_lookup is unchanged"
+  ],
+  "claims": [],
+  "provenance": {
+    "schema_version": "1.0.0",
+    "source_agent_id": "agent_alpha",
+    "source_run_id": "run_alpha_001",
+    "source_task_id": "task_slow_query_001",
+    "source_type": "AGENT_RUN",
+    "source_reference": "run_alpha_001: completed simulated diagnosis run",
+    "created_at": "2026-12-24T10:00:02Z",
+    "prompt_version": "alpha-v1.0.0",
+    "provider": "fake",
+    "model_id": "fake-deterministic-v1",
+    "execution_trace_reference": "trace_run_alpha_001"
+  },
+  "reference_evidence": [
+    {
+      "evidence_id": "ref_ev_001",
+      "evidence_type": "RUNBOOK_REFERENCE",
+      "reference": "trustmemory://runbooks/postgresql/query-tuning@2.1#section-3.2",
+      "description": "Runbook section recommends evaluating a B-tree index on the equality filter column."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "agent_id": "agent_beta",
+  "name": "Beta",
+  "role": "DATABASE_OPTIMIZATION",
+  "description": "Database optimization specialist. Starts cold, consumes a scope-compatible StarterPack, applies a retrieved verified lesson when compatible and reports outcomes.",
+  "permitted_action_ids": [
+    "analyze_table",
+    "create_index",
+    "cache_read_query",
+    "retry_with_backoff"
+  ],
+  "provider_profile": "shared_default",
+  "prompt_version": "beta-v1.0.0",
+  "profile_version": 1,
+  "enabled": true,
+  "memory_policy": {
+    "use_starter_pack": true,
+    "retrieval_top_k": 3,
+    "max_retrieved_lessons": 3,
+    "include_conditional": false,
+    "require_scope_match": true,
+    "record_experience": true,
+    "record_outcome": true
+  },
+  "maximum_tool_steps": 3,
+  "timeout_seconds": 30.0,
+  "output_schema_version": "1.0.0",
+  "created_at": "2026-12-24T10:00:00Z"
+}

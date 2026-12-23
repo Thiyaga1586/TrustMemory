@@ -1,0 +1,6 @@
+{
+  "evidence_id": "ref_ev_001",
+  "evidence_type": "RUNBOOK_REFERENCE",
+  "reference": "trustmemory://runbooks/postgresql/query-tuning@2.1#section-3.2",
+  "description": "Runbook section recommends evaluating a B-tree index on the equality filter column."
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "experience_id": "exp_alpha_001",
+  "agent_id": "agent_alpha",
+  "run_id": "run_alpha_001",
+  "task_id": "task_slow_query_001",
+  "summary": "Diagnosed a slow read-heavy lookup on orders.customer_id and executed the simulated create_index action; the simulated executor reported lower p95 latency and unchanged results.",
+  "observations": [
+    "Model diagnosis (untrusted): sequential scan on orders because customer_id is not indexed",
+    "Simulated tool result: status COMPLETED, p95 latency 820 ms -> 95 ms, result checksum unchanged"
+  ],
+  "failed_attempts": [],
+  "successful_steps": [
+    "Validated the proposed create_index action against schema and agent permissions",
+    "Executed create_index through the action executor once with an idempotency key",
+    "Recorded the simulated tool result in the trace"
+  ],
+  "environment_scope": {
+    "database_engine": "POSTGRESQL",
+    "database_version": "15.4",
+    "workload_profile": "READ_HEAVY",
+    "fixture_id": "fixture_pg_orders_v1",
+    "query_template_id": "query_template_orders_lookup",
+    "table_ids": [
+      "orders"
+    ],
+    "row_count_band": "LARGE",
+    "constraints": [
+      "no schema changes to public API",
+      "operation must finish within 300 seconds"
+    ]
+  },
+  "provenance": {
+    "schema_version": "1.0.0",
+    "source_agent_id": "agent_alpha",
+    "source_run_id": "run_alpha_001",
+    "source_task_id": "task_slow_query_001",
+    "source_type": "AGENT_RUN",
+    "source_reference": "run_alpha_001: completed simulated diagnosis run",
+    "created_at": "2026-12-24T10:00:02Z",
+    "prompt_version": "alpha-v1.0.0",
+    "provider": "fake",
+    "model_id": "fake-deterministic-v1",
+    "execution_trace_reference": "trace_run_alpha_001"
+  },
+  "visibility": "SHARED",
+  "created_at": "2026-12-24T10:00:02Z"
+}

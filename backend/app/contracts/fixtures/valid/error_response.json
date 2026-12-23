@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "AGENT_NOT_FOUND",
+    "message": "Agent 'agent_unknown' is not registered.",
+    "retryable": false,
+    "stage": null,
+    "correlation_id": "corr_demo_001",
+    "details": {
+      "agent_id": "agent_unknown"
+    }
+  },
+  "correlation_id": "corr_demo_001"
+}

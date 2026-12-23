@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run_alpha_001",
+  "task_id": "task_slow_query_001",
+  "agent_id": "agent_alpha",
+  "status": "COMPLETED",
+  "mode": "MODE_2_SOLVE_AND_VERIFY",
+  "stage": "COMPLETED",
+  "prompt_version": "alpha-v1.0.0",
+  "idempotency_key": "idem_run_alpha_001",
+  "memory_used": {
+    "status": "EMPTY",
+    "retrieved_count": 0,
+    "applied_lesson_id": null,
+    "applied_lesson_version": null,
+    "starter_pack_id": null,
+    "memory_mode": "FAKE",
+    "is_simulated": true
+  },
+  "retrieved_lesson_refs": [],
+  "action_requests": [
+    {
+      "action_id": "create_index",
+      "action_version": "1.0",
+      "fixture_id": "fixture_pg_orders_v1",
+      "database_engine": "POSTGRESQL",
+      "table_id": "orders",
+      "column_ids": [
+        "customer_id"
+      ],
+      "expected_effects": [
+        "reduce lookup latency for query_template_orders_lookup"
+      ]
+    }
+  ],
+  "tool_results": [
+    {
+      "result_id": "tool_res_alpha_001",
+      "action_id": "create_index",
+      "run_id": "run_alpha_001",
+      "task_id": "task_slow_query_001",
+      "fixture_id": "fixture_pg_orders_v1",
+      "status": "COMPLETED",
+      "simulated": true,
+      "verifier_mode": "FAKE",
+      "executor_version": "fake-action-executor-1.0.0",
+      "summary": "Simulated index creation on fixture_pg_orders_v1.orders(customer_id) completed",
+      "observations": [
+        "Simulated p95 latency for query_template_orders_lookup reduced from 820 ms to 95 ms",
+        "Simulated result checksum matched the baseline checksum"
+      ],
+      "metrics": {
+        "baseline_p95_ms": 820.0,
+        "after_p95_ms": 95.0,
+        "write_cost_ratio": 0.04
+      },
+      "started_at": "2026-12-24T10:00:20Z",
+      "completed_at": "2026-12-24T10:00:24Z",
+      "error_code": null,
+      "error_message": null,
+      "idempotency_key": "idem_run_alpha_001_action_1"
+    }
+  ],
+  "trace_events": [
+    {
+      "event_id": "evt_alpha_001",
+      "run_id": "run_alpha_001",
+      "agent_id": "agent_alpha",
+      "task_id": "task_slow_query_001",
+      "stage": "MODEL_REASONING",
+      "event_type": "MODEL_RESPONSE_RECEIVED",
+      "timestamp": "2026-12-24T10:00:02Z",
+      "payload": {
+        "provider_mode": "FAKE",
+        "schema": "AgentReasoningResponse",
+        "request_id": "prov_req_alpha_001"
+      },
+      "sequence_number": 1,
+      "correlation_id": "corr_demo_001"
+    }
+  ],
+  "agent_reported_outcome": "SUCCESS",
+  "model_metadata": {
+    "provider": "fake",
+    "model_id": "fake-deterministic-v1",
+    "provider_mode": "FAKE",
+    "adapter": "FakeProvider",
+    "prompt_version": "alpha-v1.0.0",
+    "temperature": 0.0,
+    "request_ids": [
+      "prov_req_alpha_001"
+    ],
+    "total_model_calls": 1,
+    "repair_attempts": 0,
+    "latency_ms": 4.0
+  },
+  "execution_summary": "Proposed and executed create_index; agent reports SUCCESS based on the simulated executor result.",
+  "failure": null,
+  "started_at": "2026-12-24T10:00:00Z",
+  "completed_at": "2026-12-24T10:00:02Z",
+  "total_duration_ms": 2000.0
+}

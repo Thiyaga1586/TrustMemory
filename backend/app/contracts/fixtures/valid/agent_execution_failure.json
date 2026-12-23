@@ -1,0 +1,8 @@
+{
+  "code": "PROVIDER_TIMEOUT",
+  "stage": "MODEL_REASONING",
+  "message": "Provider call timed out after bounded retries.",
+  "retryable": true,
+  "trace_sequence_number": null,
+  "occurred_at": "2026-12-24T10:00:02Z"
+}

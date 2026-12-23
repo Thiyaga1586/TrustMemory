@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "agent_id": "agent_gamma",
+  "name": "Gamma",
+  "role": "RUNBOOK_ADVERSARIAL_REVIEW",
+  "description": "Runbook and adversarial review specialist. Challenges overgeneralised lessons, exposes unsafe assumptions and compares claims with curated runbook references.",
+  "permitted_action_ids": [
+    "create_index"
+  ],
+  "provider_profile": "shared_default",
+  "prompt_version": "gamma-v1.0.0",
+  "profile_version": 1,
+  "enabled": true,
+  "memory_policy": {
+    "use_starter_pack": true,
+    "retrieval_top_k": 1,
+    "max_retrieved_lessons": 1,
+    "include_conditional": false,
+    "require_scope_match": true,
+    "record_experience": true,
+    "record_outcome": false
+  },
+  "maximum_tool_steps": 1,
+  "timeout_seconds": 30.0,
+  "output_schema_version": "1.0.0",
+  "created_at": "2026-12-24T10:00:00Z"
+}

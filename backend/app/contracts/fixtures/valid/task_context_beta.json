@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "task_id": "task_lookup_latency_002",
+  "request_id": "req_demo_002",
+  "description": "A related read-heavy lookup on orders filtered by customer_id is slow. Check whether an existing verified lesson applies before choosing an action.",
+  "fault_type": "SLOW_QUERY",
+  "database_engine": "POSTGRESQL",
+  "database_version": "15.4",
+  "workload_profile": "READ_HEAVY",
+  "fixture_id": "fixture_pg_orders_v1",
+  "query_template_id": "query_template_orders_lookup",
+  "table_ids": [
+    "orders"
+  ],
+  "row_count_band": "LARGE",
+  "constraints": [
+    "do not alter query results"
+  ],
+  "operation_deadline": null,
+  "task_metadata": {
+    "fake_scenario": "good_slow_query_diagnosis",
+    "demo": "true"
+  },
+  "environment_metadata": {
+    "region": "local-test"
+  },
+  "created_at": "2026-12-24T10:00:00Z"
+}

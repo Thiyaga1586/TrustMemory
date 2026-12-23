@@ -1,0 +1,12 @@
+{
+  "assessment_id": "assess_001",
+  "claim_id": "claim_001",
+  "verdict": "SUPPORTED",
+  "rationale": "Simulated fixture run measured p95 latency decreasing from 820 ms to 95 ms (FAKE).",
+  "evidence_ids": [
+    "ev_fixture_001"
+  ],
+  "limitations": [
+    "Simulated fixture evidence only; not independent sandbox verification."
+  ]
+}
