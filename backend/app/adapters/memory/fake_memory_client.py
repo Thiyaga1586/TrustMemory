@@ -29,8 +29,8 @@ from backend.app.contracts.lessons import (
     LessonRecord,
     LessonReference,
     LessonScope,
-    parse_version,
 )
+from backend.app.domain.scope import check_lesson_scope
 from backend.app.contracts.retrieval import (
     ExcludedLesson,
     ExperienceReceipt,
@@ -51,56 +51,6 @@ from .exceptions import memory_conflict, memory_not_found, memory_unavailable, m
 
 FAKE_MEMORY_ADAPTER = "FakeMemoryAdapter"
 FAKE_MEMORY_SNAPSHOT = "fake-memory-snapshot-v1"
-
-
-def check_lesson_scope(draft: LessonDraft, task: TaskContext) -> tuple[bool, str]:
-    """Return (compatible, explanation) for a lesson draft against a task context."""
-    scope = draft.scope
-    if draft.fault_type is not task.fault_type or scope.fault_type is not task.fault_type:
-        return (
-            False,
-            f"fault_type {scope.fault_type.value} is incompatible with task fault_type {task.fault_type.value}",
-        )
-    if scope.database_engine is not task.database_engine:
-        return (
-            False,
-            f"database_engine {scope.database_engine.value} is incompatible with task engine {task.database_engine.value}",
-        )
-    if scope.workload_profile is not task.workload_profile:
-        return (
-            False,
-            f"workload_profile {scope.workload_profile.value} is incompatible with task workload {task.workload_profile.value}",
-        )
-    if scope.table_size_band is not task.row_count_band:
-        return (
-            False,
-            f"table_size_band {scope.table_size_band.value} is incompatible with task band {task.row_count_band.value}",
-        )
-    task_version = parse_version(task.database_version)
-    try:
-        if scope.minimum_database_version and task_version < parse_version(scope.minimum_database_version):
-            return (
-                False,
-                f"task database version {task.database_version} is below the lesson minimum {scope.minimum_database_version}",
-            )
-        if scope.maximum_database_version and task_version > parse_version(scope.maximum_database_version):
-            return (
-                False,
-                f"task database version {task.database_version} is above the lesson maximum {scope.maximum_database_version}",
-            )
-    except ValueError:
-        return (False, "lesson scope contains an unparseable database version bound")
-    if draft.action.fixture_id != task.fixture_id:
-        return (
-            False,
-            f"lesson action targets fixture {draft.action.fixture_id}, not the task fixture {task.fixture_id}",
-        )
-    if draft.action.database_engine is not task.database_engine:
-        return (False, "lesson action targets a different database engine than the task")
-    return (
-        True,
-        "Engine, version bounds, fault type, workload profile, table size band and fixture action target are compatible.",
-    )
 
 
 class FakeMemoryAdapter(MemoryPort):
@@ -462,5 +412,4 @@ __all__ = [
     "FAKE_MEMORY_ADAPTER",
     "FAKE_MEMORY_SNAPSHOT",
     "FakeMemoryAdapter",
-    "check_lesson_scope",
 ]

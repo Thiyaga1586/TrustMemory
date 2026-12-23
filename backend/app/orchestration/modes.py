@@ -32,6 +32,7 @@ from backend.app.contracts.enums import (
     ToolExecutionStatus,
 )
 from backend.app.contracts.errors import ErrorCode
+from backend.app.contracts.experiences import EnvironmentScope, ExperienceRecord
 from backend.app.contracts.lessons import LessonDraft, LessonRecord
 from backend.app.contracts.modes import (
     ExecutionPolicy,
@@ -276,8 +277,98 @@ class ModeService:
             )
 
         assert draft is not None
-        candidate_idem = stable_key("cand", mode.value, idempotency_key)
+        mode1_run_id = safe_identifier("mode1_", request_id)
+        exp_provenance = make_provenance(
+            task=task,
+            source_agent_id=agent_id,
+            source_run_id=mode1_run_id,
+            source_type=draft.provenance.source_type,
+            source_reference=draft.provenance.source_reference,
+            prompt_version=draft.provenance.prompt_version,
+            provider=draft.provenance.provider,
+            model_id=draft.provenance.model_id,
+            execution_trace_reference=draft.provenance.execution_trace_reference,
+        )
+        experience = ExperienceRecord(
+            experience_id=safe_identifier("exp_", f"mode1_{request_id}"),
+            agent_id=agent_id,
+            run_id=mode1_run_id,
+            task_id=task.task_id,
+            summary=f"Structured/extracted lesson input ({input_format}) for {task.fault_type.value}: {draft.title}"[:1000],
+            observations=[f"Input format: {input_format}; claims={len(draft.claims)}; action={draft.action.action_id.value}."],
+            failed_attempts=[],
+            successful_steps=[],
+            environment_scope=EnvironmentScope(
+                database_engine=task.database_engine,
+                database_version=task.database_version,
+                workload_profile=task.workload_profile,
+                fixture_id=task.fixture_id,
+                query_template_id=task.query_template_id,
+                table_ids=list(task.table_ids),
+                row_count_band=task.row_count_band,
+                constraints=list(task.constraints),
+            ),
+            provenance=exp_provenance,
+            created_at=utc_now(),
+        )
         used.append(self._memory_desc())
+        try:
+            self.memory.record_experience(experience)
+        except PortUnavailableError as exc:
+            state.transition(
+                OrchestrationState.DEPENDENCY_UNAVAILABLE,
+                reason="memory_unavailable_recording_experience",
+            )
+            return self._abort_result(
+                mode=mode,
+                state=state,
+                abort=PipelineAbort(
+                    status=ModeResultStatus.DEPENDENCY_UNAVAILABLE,
+                    error=MemoryDependencyUnavailableError(
+                        f"Memory dependency unavailable while recording private experience: {exc.message}"[:1000],
+                        retryable=True,
+                    ),
+                ),
+                request_id=request_id,
+                correlation_id=correlation_id,
+                task_id=task.task_id,
+                agent_id=agent_id,
+                idempotency_key=idempotency_key,
+                input_format=input_format,
+                input_excerpt=input_excerpt,
+                used=used,
+                limitations=limitations,
+                extracted_lesson=draft,
+                experience=experience,
+                runbook=request.runbook,
+            )
+        except Exception as exc:
+            state.transition(OrchestrationState.FAILED, reason="experience_record_failed")
+            return self._abort_result(
+                mode=mode,
+                state=state,
+                abort=PipelineAbort(
+                    status=ModeResultStatus.FAILED,
+                    error=MemoryDependencyUnavailableError(
+                        f"Private experience could not be recorded: {str(exc)[:400]}",
+                        retryable=False,
+                    ),
+                ),
+                request_id=request_id,
+                correlation_id=correlation_id,
+                task_id=task.task_id,
+                agent_id=agent_id,
+                idempotency_key=idempotency_key,
+                input_format=input_format,
+                input_excerpt=input_excerpt,
+                used=used,
+                limitations=limitations,
+                extracted_lesson=draft,
+                experience=experience,
+                runbook=request.runbook,
+            )
+
+        candidate_idem = stable_key("cand", mode.value, idempotency_key)
         try:
             candidate = self.pipeline.publish_candidate(state, draft, candidate_idem)
         except PipelineAbort as abort:
@@ -296,6 +387,7 @@ class ModeService:
                 used=used,
                 limitations=limitations,
                 extracted_lesson=draft,
+                experience=experience,
                 runbook=request.runbook,
             )
 
@@ -317,6 +409,7 @@ class ModeService:
                 used=used,
                 limitations=limitations,
                 extracted_lesson=draft,
+                experience=experience,
                 candidate=candidate,
                 runbook=request.runbook,
             )
@@ -325,7 +418,13 @@ class ModeService:
         if request.runbook is not None:
             try:
                 rb = self.verifier.verify_with_runbook(task, verified.candidate, request.runbook)
-                if rb.lesson_id == verified.candidate.lesson_id and rb.lesson_version == verified.candidate.version:
+                if self.settings.is_production and (
+                    rb.verifier_mode is ProviderMode.FAKE or rb.is_simulated
+                ):
+                    limitations.append(
+                        "Supplementary simulated runbook comparison was refused in production mode."
+                    )
+                elif rb.lesson_id == verified.candidate.lesson_id and rb.lesson_version == verified.candidate.version:
                     runbook_comparisons = list(rb.comparisons)
                     for note in rb.limitations:
                         if note not in limitations:
@@ -350,6 +449,7 @@ class ModeService:
             input_format=input_format,
             input_excerpt=input_excerpt,
             extracted_lesson=draft,
+            experience=experience,
             candidate=verified.candidate,
             verification_report=verified.report,
             verification_requested=True,
@@ -436,14 +536,20 @@ class ModeService:
             fake_scenario=fake_scenario,
         )
         if failure is not None:
-            state.transition(OrchestrationState.FAILED, reason="extraction provider failed")
             error = TrustMemoryError(
                 failure.message,
                 code=failure.code,
                 retryable=failure.retryable,
                 stage=failure.stage,
             )
-            raise PipelineAbort(status=ModeResultStatus.FAILED, error=error)
+            abort_status = self._pipeline_status_for_error(error, default=ModeResultStatus.FAILED)
+            state.transition(
+                OrchestrationState.DEPENDENCY_UNAVAILABLE
+                if abort_status is ModeResultStatus.DEPENDENCY_UNAVAILABLE
+                else OrchestrationState.FAILED,
+                reason="extraction provider failed",
+            )
+            raise PipelineAbort(status=abort_status, error=error)
         if not isinstance(parsed, ExtractionResponse):
             state.transition(OrchestrationState.FAILED, reason="extraction returned invalid response")
             raise PipelineAbort(
@@ -735,7 +841,6 @@ class ModeService:
         applied_lesson = applied_result.lesson if applied_result is not None else None
 
         if run.status is not AgentRunStatus.COMPLETED:
-            state.transition(OrchestrationState.FAILED, reason="agent run did not complete")
             failure = run.failure
             stage = failure.stage if failure is not None else "AGENT_RUN"
             error = TrustMemoryError(
@@ -744,6 +849,13 @@ class ModeService:
                 retryable=(failure.retryable if failure is not None else False),
                 stage=stage,
             )
+            result_status = self._pipeline_status_for_error(error, default=ModeResultStatus.FAILED)
+            state.transition(
+                OrchestrationState.DEPENDENCY_UNAVAILABLE
+                if result_status is ModeResultStatus.DEPENDENCY_UNAVAILABLE
+                else OrchestrationState.FAILED,
+                reason="agent run did not complete",
+            )
             return build_mode_result(
                 mode=mode,
                 request_id=request_id,
@@ -751,7 +863,7 @@ class ModeService:
                 task_id=task.task_id,
                 agent_id=profile.agent_id,
                 idempotency_key=idempotency_key,
-                status=ModeResultStatus.FAILED,
+                status=result_status,
                 run_id=run_id,
                 input_format=input_format,
                 input_excerpt=input_excerpt,
@@ -783,8 +895,6 @@ class ModeService:
         limitations.extend(extraction.notes)
 
         if profile.memory_policy.record_experience:
-            if not any(desc is self._memory_desc() for desc in []):  # always resolve fresh descriptor
-                pass
             used.append(self._memory_desc())
             try:
                 self.memory.record_experience(extraction.experience)
@@ -1135,6 +1245,30 @@ class ModeService:
         # ------------------------------------------------------ candidate handling
         candidate: LessonRecord | None = None
         if request.lesson_draft is not None:
+            try:
+                validate_action_targets_task(request.lesson_draft.action, task)
+            except ActionRejectedError as exc:
+                state.transition(OrchestrationState.FAILED, reason="action target rejected")
+                return build_mode_result(
+                    mode=mode,
+                    request_id=request_id,
+                    correlation_id=correlation_id,
+                    task_id=task.task_id,
+                    agent_id=gamma.agent_id,
+                    idempotency_key=idempotency_key,
+                    status=ModeResultStatus.FAILED,
+                    run_id=run_id,
+                    input_format=input_format,
+                    input_excerpt=input_excerpt,
+                    extracted_lesson=request.lesson_draft,
+                    runbook=runbook,
+                    gamma_review=gamma_review,
+                    agent_run=gamma_run,
+                    state_history=state.history(),
+                    used_dependencies=used,
+                    limitations=limitations + gamma_limitations,
+                    failure=failure_from_error(exc, stage="ACTION_VALIDATION"),
+                )
             used.append(self._memory_desc())
             try:
                 candidate = self.pipeline.publish_candidate(

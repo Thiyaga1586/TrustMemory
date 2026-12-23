@@ -773,6 +773,14 @@ class AgentRuntime:
             first_action = True
             interpretation = None
             while pending_action is not None:
+                if time.monotonic() - started_monotonic > effective_timeout:
+                    raise _Failure(
+                        code=RunTimeoutError.default_code,
+                        status=AgentRunStatus.TIMEOUT,
+                        stage=AgentStage.ACTION_VALIDATION,
+                        message="Agent run exceeded its configured timeout before executing the next action.",
+                        retryable=True,
+                    )
                 if executed_steps >= max_steps:
                     if first_action:
                         raise _Failure(

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from backend.app.adapters.memory.fake_memory_client import check_lesson_scope
+from backend.app.domain.scope import check_lesson_scope
 from backend.app.contracts.enums import ProviderMode
 from backend.app.contracts.lessons import LessonDraft, LessonRecord
 from backend.app.contracts.tasks import TaskContext
