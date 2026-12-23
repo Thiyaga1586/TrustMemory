@@ -41,4 +41,3 @@ Chronological record of milestones on `feat/agent-orchestration`.
   - `backend/app/orchestration/modes.py` (Mode 3): validates `validate_action_targets_task(request.lesson_draft.action, task)` before publishing a candidate lesson draft to memory.
 - **Tests added:** 7 unit tests in `backend/tests/domain/test_scope.py` and 7 regression tests in `backend/tests/orchestration/test_quality_regressions.py`.
 - **Validation:** `pytest backend/tests -ra` -> **205 passed, 0 failed** (`PYTEST_EXIT_CODE=0`, 1 `StarletteDeprecationWarning`); `npm --prefix frontend run build` -> **passed** (`FRONTEND_BUILD_EXIT_CODE=0`); `scripts/member1/smoke_test.ps1` -> **passed** (`SMOKE_EXIT_CODE=0`, local uvicorn port `8010`, FAKE provider + FAKE M2/M3 adapters). Live LLM API testing remains **BLOCKED** (no credentials configured). Production Member 2/3 implementations remain **MISSING** (owned by Members 2 and 3).
-
