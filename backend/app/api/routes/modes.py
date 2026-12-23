@@ -1,0 +1,58 @@
+"""Three-mode orchestration endpoints (Mode 1, Mode 2, Mode 3).
+
+Pipeline domain outcomes (agent failures, unverifiable drafts, dependency outage)
+are returned as HTTP 200 with ``ModeResult.status`` carrying FAILED,
+DEPENDENCY_UNAVAILABLE or NEEDS_REVIEW and ``failure`` populated. Only request
+validation errors and registry/permission errors use non-2xx envelopes.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+
+from backend.app.api.dependencies import get_container
+from backend.app.contracts.modes import (
+    Mode1Request,
+    Mode2Request,
+    Mode3Request,
+    ModeResult,
+)
+from backend.app.orchestration.dependency_container import DependencyContainer
+
+router = APIRouter(prefix="/modes", tags=["modes"])
+
+
+@router.post(
+    "/verify-lesson",
+    response_model=ModeResult,
+    summary="Mode 1: verify a supplied lesson draft, text or external trace",
+)
+def verify_lesson(
+    request: Mode1Request, container: DependencyContainer = Depends(get_container)
+) -> ModeResult:
+    return container.mode_service.verify_lesson(request)
+
+
+@router.post(
+    "/solve-and-verify",
+    response_model=ModeResult,
+    summary="Mode 2: run a specialist agent (Alpha/Beta) and verify its candidate lesson",
+)
+def solve_and_verify(
+    request: Mode2Request, container: DependencyContainer = Depends(get_container)
+) -> ModeResult:
+    return container.mode_service.solve_and_verify(request)
+
+
+@router.post(
+    "/runbook-verify",
+    response_model=ModeResult,
+    summary="Mode 3: Gamma advisory runbook review plus runbook-backed verification",
+)
+def runbook_verify(
+    request: Mode3Request, container: DependencyContainer = Depends(get_container)
+) -> ModeResult:
+    return container.mode_service.runbook_verify(request)
+
+
+__all__ = ["router"]
