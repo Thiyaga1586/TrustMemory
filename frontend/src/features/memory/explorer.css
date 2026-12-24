@@ -1,0 +1,96 @@
+/* Knowledge Explorer layout only: colours, cards, badges, tables and buttons come from styles.css. */
+
+.explorer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.explorer-layout-split {
+  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+}
+
+.explorer-list {
+  margin-bottom: 0;
+}
+
+.explorer-detail > .card,
+.explorer-detail > .grid-two {
+  margin-bottom: 1rem;
+}
+
+.explorer-grid > .card {
+  margin-bottom: 0;
+}
+
+.explorer-title {
+  font-size: 1.2rem;
+}
+
+.explorer-lesson-link {
+  text-align: left;
+  padding-left: 0;
+  font-size: 0.88rem;
+}
+
+.explorer-row-active td {
+  background: var(--info-bg);
+}
+
+.explorer-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.explorer-loading {
+  padding: 0.75rem 0;
+}
+
+.explorer-key-row {
+  margin: 0 0 0.9rem;
+}
+
+.explorer-key-alert {
+  border-color: #f6d58b;
+  box-shadow: 0 0 0 2px var(--warning-bg);
+}
+
+input[type="password"] {
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 0.45rem 0.6rem;
+  background: #fff;
+  color: var(--text);
+}
+
+@media (max-width: 980px) {
+  .explorer-layout-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* With a lesson open, the list keeps only the lesson and status columns. */
+.explorer-layout-split .explorer-list th:nth-child(n + 3),
+.explorer-layout-split .explorer-list td:nth-child(n + 3) {
+  display: none;
+}
+
+.explorer-header-meta {
+  color: #bfdbfe;
+}
+
+.explorer-stack > .card {
+  margin-bottom: 1rem;
+}
+
+/* Page links in the shared Member 2 tab bar (anchors styled like Member 1's tab buttons). */
+.memory-tab {
+  text-decoration: none;
+  display: inline-block;
+}

@@ -1,0 +1,65 @@
+/* Conflict Review additions; everything else comes from styles.css and explorer.css. */
+
+.conflict-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4rem 0.9rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.conflict-pair:last-of-type {
+  border-bottom: none;
+}
+
+.conflict-pair-side .meta-label {
+  margin-bottom: 0.25rem;
+}
+
+.conflict-pair-meta {
+  grid-column: 1 / -1;
+}
+
+.conflict-decision {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+
+.conflict-action-row .btn[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #93c5fd;
+}
+
+.conflict-action-form {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+
+.conflict-action-form textarea[aria-invalid="true"] {
+  border-color: #f0b4b4;
+}
+
+.conflict-help {
+  font-weight: 400;
+}
+
+.conflict-claims li {
+  margin-bottom: 0.25rem;
+}
+
+.conflict-claim-flagged {
+  background: var(--danger-bg);
+  border-radius: 4px;
+  padding: 0.1rem 0.3rem;
+}
+
+@media (max-width: 720px) {
+  .conflict-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -31,3 +31,10 @@ Thumbs.db
 # Member 1 runtime artefacts
 runs/
 *.log
+
+# Member 2 collective-memory database (default path) and SQLite WAL sidecar files
+data/memory/
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm

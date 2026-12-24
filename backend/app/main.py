@@ -24,6 +24,7 @@ from pydantic import Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.api.routes import agents, modes, tasks
+from backend.app.memory.api import router as memory_router
 from backend.app.contracts.base import StrictModel
 from backend.app.contracts.enums import ProviderMode
 from backend.app.contracts.errors import ErrorCode
@@ -231,6 +232,7 @@ def create_app(
     app.include_router(agents.router, prefix="/api/v1")
     app.include_router(tasks.router, prefix="/api/v1")
     app.include_router(modes.router, prefix="/api/v1")
+    app.include_router(memory_router, prefix="/api/v1")  # Member 2 collective memory
 
     def _health() -> HealthResponse:
         current: DependencyContainer = app.state.container
