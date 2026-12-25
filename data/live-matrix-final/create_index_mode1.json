@@ -1,0 +1,340 @@
+{
+  "schema_version": "1.0.0",
+  "mode": "MODE_1_VERIFY_LESSON",
+  "request_id": "req_3e49e5f3224c4fcaa836",
+  "correlation_id": "corr_4b314caabfb14b9f81bf",
+  "task_id": "live_fd1b9a9b39854d5b85b86f290a189f23",
+  "agent_id": "agent_alpha",
+  "run_id": null,
+  "idempotency_key": "idem_84ce514c937417013472307e6b3a09161c9310fed63c354840d17366cf8e49c5",
+  "status": "COMPLETED",
+  "input_format": "LESSON_TEXT",
+  "input_excerpt": "Extract a narrowly scoped candidate from this experience. The action preserved the query results in the registered fixture. Details follow: {\"title\": \"create_index under registered conditions\", \"description\": \"The specified action improves the measured objective and preserves correct results.\", \"fault_type\": \"SLOW_QUERY\", \"scope\": {\"database_engine\": \"SQLITE\", \"fault_type\": \"SLOW_QUERY\", \"workload_profile\": \"READ_HEAVY\", \"query_pattern\": \"query_template_orders_lookup\", \"table_size ...[truncated]",
+  "extracted_lesson": {
+    "schema_version": "1.0.0",
+    "title": "create_index under registered conditions",
+    "description": "The specified action improves the measured objective and preserves correct results.",
+    "fault_type": "SLOW_QUERY",
+    "scope": {
+      "database_engine": "SQLITE",
+      "minimum_database_version": null,
+      "maximum_database_version": null,
+      "fault_type": "SLOW_QUERY",
+      "workload_profile": "READ_HEAVY",
+      "query_pattern": "query_template_orders_lookup",
+      "table_size_band": "MEDIUM",
+      "required_conditions": [
+        "fixture fixture_sqlite_orders_v1 is available",
+        "query template is query_template_orders_lookup",
+        "database version is 3.55.0",
+        "workload profile is READ_HEAVY"
+      ],
+      "avoid_conditions": []
+    },
+    "preconditions": [
+      "fixture fixture_sqlite_orders_v1 is available",
+      "query template is query_template_orders_lookup",
+      "database version is 3.55.0",
+      "workload profile is READ_HEAVY"
+    ],
+    "avoid_when": [],
+    "action": {
+      "action_id": "create_index",
+      "action_version": "1.0",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "database_engine": "SQLITE",
+      "table_id": "orders",
+      "column_ids": [
+        "customer_id"
+      ],
+      "expected_effects": [
+        "Improve selective customer lookup"
+      ]
+    },
+    "expected_effects": [
+      "Improve measured objective"
+    ],
+    "claims": [
+      {
+        "claim_id": "correctness",
+        "statement": "The action preserves correct results in the registered fixture.",
+        "claim_type": "CORRECTNESS",
+        "criticality": "CRITICAL",
+        "expected_observation": "result correctness",
+        "required_fixture_conditions": [
+          "fixture fixture_sqlite_orders_v1 is available"
+        ],
+        "required_evidence_types": [
+          "SANDBOX_RUN"
+        ]
+      }
+    ],
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "extract_req_3e49e5f3224c4fcaa836",
+      "source_task_id": "live_fd1b9a9b39854d5b85b86f290a189f23",
+      "source_type": "STRUCTURED_LESSON",
+      "source_reference": "lesson_text:req_3e49e5f3224c4fcaa836",
+      "created_at": "2026-12-25T17:29:05.839819Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "execution_trace_reference": "trace_extract_req_3e49e5f3224c4fcaa836"
+    },
+    "reference_evidence": []
+  },
+  "experience": {
+    "schema_version": "1.0.0",
+    "experience_id": "exp_mode1_req_3e49e5f3224c4fcaa836",
+    "agent_id": "agent_alpha",
+    "run_id": "mode1_req_3e49e5f3224c4fcaa836",
+    "task_id": "live_fd1b9a9b39854d5b85b86f290a189f23",
+    "summary": "Structured/extracted lesson input (LESSON_TEXT) for SLOW_QUERY: create_index under registered conditions",
+    "observations": [
+      "Input format: LESSON_TEXT; claims=1; action=create_index."
+    ],
+    "failed_attempts": [],
+    "successful_steps": [],
+    "environment_scope": {
+      "database_engine": "SQLITE",
+      "database_version": "3.55.0",
+      "workload_profile": "READ_HEAVY",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "query_template_id": "query_template_orders_lookup",
+      "table_ids": [
+        "orders"
+      ],
+      "row_count_band": "MEDIUM",
+      "constraints": []
+    },
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "mode1_req_3e49e5f3224c4fcaa836",
+      "source_task_id": "live_fd1b9a9b39854d5b85b86f290a189f23",
+      "source_type": "STRUCTURED_LESSON",
+      "source_reference": "lesson_text:req_3e49e5f3224c4fcaa836",
+      "created_at": "2026-12-25T17:29:05.840051Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "execution_trace_reference": "trace_extract_req_3e49e5f3224c4fcaa836"
+    },
+    "visibility": "PRIVATE",
+    "created_at": "2026-12-25T17:29:05.840105Z"
+  },
+  "candidate": {
+    "schema_version": "1.0.0",
+    "lesson_id": "lesson_058ee5d00b244d98aac0ab81f287bd63",
+    "version": 1,
+    "lifecycle_status": "VERIFIED",
+    "draft": {
+      "schema_version": "1.0.0",
+      "title": "create_index under registered conditions",
+      "description": "The specified action improves the measured objective and preserves correct results.",
+      "fault_type": "SLOW_QUERY",
+      "scope": {
+        "database_engine": "SQLITE",
+        "minimum_database_version": null,
+        "maximum_database_version": null,
+        "fault_type": "SLOW_QUERY",
+        "workload_profile": "READ_HEAVY",
+        "query_pattern": "query_template_orders_lookup",
+        "table_size_band": "MEDIUM",
+        "required_conditions": [
+          "fixture fixture_sqlite_orders_v1 is available",
+          "query template is query_template_orders_lookup",
+          "database version is 3.55.0",
+          "workload profile is READ_HEAVY"
+        ],
+        "avoid_conditions": []
+      },
+      "preconditions": [
+        "fixture fixture_sqlite_orders_v1 is available",
+        "query template is query_template_orders_lookup",
+        "database version is 3.55.0",
+        "workload profile is READ_HEAVY"
+      ],
+      "avoid_when": [],
+      "action": {
+        "action_id": "create_index",
+        "action_version": "1.0",
+        "fixture_id": "fixture_sqlite_orders_v1",
+        "database_engine": "SQLITE",
+        "table_id": "orders",
+        "column_ids": [
+          "customer_id"
+        ],
+        "expected_effects": [
+          "Improve selective customer lookup"
+        ]
+      },
+      "expected_effects": [
+        "Improve measured objective"
+      ],
+      "claims": [
+        {
+          "claim_id": "correctness",
+          "statement": "The action preserves correct results in the registered fixture.",
+          "claim_type": "CORRECTNESS",
+          "criticality": "CRITICAL",
+          "expected_observation": "result correctness",
+          "required_fixture_conditions": [
+            "fixture fixture_sqlite_orders_v1 is available"
+          ],
+          "required_evidence_types": [
+            "SANDBOX_RUN"
+          ]
+        }
+      ],
+      "provenance": {
+        "schema_version": "1.0.0",
+        "source_agent_id": "agent_alpha",
+        "source_run_id": "extract_req_3e49e5f3224c4fcaa836",
+        "source_task_id": "live_fd1b9a9b39854d5b85b86f290a189f23",
+        "source_type": "STRUCTURED_LESSON",
+        "source_reference": "lesson_text:req_3e49e5f3224c4fcaa836",
+        "created_at": "2026-12-25T17:29:05.839819Z",
+        "prompt_version": "alpha-v1.0.0",
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "execution_trace_reference": "trace_extract_req_3e49e5f3224c4fcaa836"
+      },
+      "reference_evidence": []
+    },
+    "created_at": "2026-12-25T17:29:05.851318Z",
+    "updated_at": "2026-12-25T17:29:05.991297Z",
+    "verification_id": "verification_91c47f6b42ae4a9a89ce4537bc77b00c",
+    "verification_policy_version": "verification-policy-2026.1",
+    "idempotency_key": "cand_1b8b2155f00604ec650dadfcb601cb3f38d55e59b58ad64484ad5ff7be37e845",
+    "authority": "MEMBER_2_MEMORY_SERVICE"
+  },
+  "verification_report": {
+    "schema_version": "1.0.0",
+    "verification_id": "verification_91c47f6b42ae4a9a89ce4537bc77b00c",
+    "lesson_id": "lesson_058ee5d00b244d98aac0ab81f287bd63",
+    "lesson_version": 1,
+    "verifier_version": "sqlite-verifier-1.0.0",
+    "policy_version": "verification-policy-2026.1",
+    "fixture_runs": [
+      {
+        "fixture_run_id": "fixture_run_5fc482a6de6b4619b8a35bfbbb59183f",
+        "fixture_id": "fixture_sqlite_orders_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "started_at": "2026-12-25T17:29:05.857411Z",
+        "completed_at": "2026-12-25T17:29:05.918653Z",
+        "notes": "Independent baseline/candidate experiment. Fixture checksum: ca36756b1cfbff2ab352fe357bc52775246b019fbd29e69c38fc5fcc097824ec"
+      },
+      {
+        "fixture_run_id": "fixture_run_3a8083067a244039aa1e475825c5239d",
+        "fixture_id": "fixture_sqlite_orders_holdout_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "started_at": "2026-12-25T17:29:05.918707Z",
+        "completed_at": "2026-12-25T17:29:05.988589Z",
+        "notes": "Independent baseline/candidate experiment. Fixture checksum: d5b4e1f63c2d5bd5ac1d372972828e8f99debab8c2ac2643c5c6afd7cb109dfe"
+      }
+    ],
+    "claim_assessments": [
+      {
+        "assessment_id": "assessment_405690eaafac4abc85c0acb7b3ce2ae6",
+        "claim_id": "correctness",
+        "verdict": "SUPPORTED",
+        "rationale": "Measured predicate correct passed on target and holdout fixture copies.",
+        "evidence_ids": [
+          "evidence_5fdd899a2a9240748ae7af8d89af8f15",
+          "evidence_fd4d87aea6454395acc922214578e719"
+        ],
+        "limitations": []
+      }
+    ],
+    "recommendation": {
+      "recommended_status": "VERIFIED",
+      "rationale": "Required claims passed the registered target and independent holdout fixtures.",
+      "limitations": [
+        "Collective memory owns the final lifecycle transition."
+      ]
+    },
+    "limitations": [
+      "Controlled SQLite fixture experiments; timings depend on host conditions."
+    ],
+    "verifier_mode": "LIVE",
+    "is_simulated": false,
+    "created_at": "2026-12-25T17:29:05.988836Z"
+  },
+  "verification_requested": true,
+  "verification_applied": true,
+  "lifecycle_status": "VERIFIED",
+  "claims": [
+    {
+      "claim_id": "correctness",
+      "statement": "The action preserves correct results in the registered fixture.",
+      "claim_type": "CORRECTNESS",
+      "criticality": "CRITICAL",
+      "verdict": "SUPPORTED",
+      "rationale": "Measured predicate correct passed on target and holdout fixture copies.",
+      "evidence_ids": [
+        "evidence_5fdd899a2a9240748ae7af8d89af8f15",
+        "evidence_fd4d87aea6454395acc922214578e719"
+      ],
+      "limitations": []
+    }
+  ],
+  "limitations": [
+    "Lesson draft was extracted from untrusted text by the provider; it remains an untrusted draft until independent verification.",
+    "Controlled SQLite fixture experiments; timings depend on host conditions."
+  ],
+  "runbook": null,
+  "runbook_comparisons": [],
+  "gamma_review": null,
+  "agent_run": null,
+  "agent_reported_outcome": null,
+  "memory_usage": null,
+  "applied_lesson": null,
+  "outcome_feedback": null,
+  "trace_events": [],
+  "state_history": [
+    {
+      "from_state": "RECEIVED",
+      "to_state": "CONTEXT_VALIDATED",
+      "at": "2026-12-25T17:29:04.431932Z",
+      "reason": "mode1 request validated"
+    },
+    {
+      "from_state": "CONTEXT_VALIDATED",
+      "to_state": "CANDIDATE_PUBLISHED",
+      "at": "2026-12-25T17:29:05.857110Z",
+      "reason": "candidate admitted as CANDIDATE"
+    },
+    {
+      "from_state": "CANDIDATE_PUBLISHED",
+      "to_state": "VERIFICATION_REQUESTED",
+      "at": "2026-12-25T17:29:05.857164Z",
+      "reason": "verification_requested"
+    },
+    {
+      "from_state": "VERIFICATION_REQUESTED",
+      "to_state": "VERIFICATION_RECEIVED",
+      "at": "2026-12-25T17:29:05.991093Z",
+      "reason": "verification_received"
+    },
+    {
+      "from_state": "VERIFICATION_RECEIVED",
+      "to_state": "LIFECYCLE_APPLIED",
+      "at": "2026-12-25T17:29:05.994380Z",
+      "reason": "lifecycle VERIFIED"
+    },
+    {
+      "from_state": "LIFECYCLE_APPLIED",
+      "to_state": "COMPLETED",
+      "at": "2026-12-25T17:29:05.994390Z",
+      "reason": "lifecycle VERIFIED"
+    }
+  ],
+  "simulated": false,
+  "simulation_notes": [],
+  "failure": null,
+  "created_at": "2026-12-25T17:29:05.994567Z"
+}

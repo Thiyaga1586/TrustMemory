@@ -20,4 +20,17 @@ def get_app_settings(request: Request) -> Settings:
     return get_container(request).settings
 
 
+def authorize_live_run(request: Request, agent_id: str | None = None) -> None:
+    """Apply existing memory credentials to orchestration that can read/write live memory."""
+    if get_container(request).settings.dependency_mode != "live":
+        return
+    from backend.app.memory.api.security import Role, get_principal, require_own_agent, require_roles
+
+    principal = get_principal(request)
+    if agent_id is not None:
+        require_own_agent(principal, agent_id, action="Execute or inspect an agent run")
+    else:
+        require_roles(principal, Role.VERIFIER, Role.CURATOR, action="Submit a lesson for verification")
+
+
 __all__ = ["get_app_settings", "get_container"]

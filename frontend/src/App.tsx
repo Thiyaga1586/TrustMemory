@@ -1,110 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
-import type { DependenciesResponse, HealthResponse } from "./api";
-import { Badge, ModeBadge } from "./components/shared/Badge";
-import { DependenciesPanel } from "./components/shared/DependenciesPanel";
-import { ErrorBanner } from "./components/shared/ErrorBanner";
-import { AgentsWorkspace } from "./features/agents/AgentsWorkspace";
-import { ModeWorkbench } from "./features/modes/ModeWorkbench";
-
-type TabKey = "agents" | "mode1" | "mode2" | "mode3" | "dependencies";
-
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: "agents", label: "Agents" },
-  { key: "mode1", label: "Mode 1 - Verify Lesson" },
-  { key: "mode2", label: "Mode 2 - Solve & Verify" },
-  { key: "mode3", label: "Mode 3 - Runbook Verify" },
-  { key: "dependencies", label: "Dependencies" },
-];
-
-export default function App() {
-  const [tab, setTab] = useState<TabKey>("agents");
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [dependencies, setDependencies] = useState<DependenciesResponse | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-
-  const loadDiagnostics = useCallback(async () => {
-    setError(null);
-    try {
-      const [healthResponse, dependenciesResponse] = await Promise.all([api.health(), api.dependencies()]);
-      setHealth(healthResponse);
-      setDependencies(dependenciesResponse);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error("Backend diagnostics unavailable."));
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadDiagnostics();
-  }, [loadDiagnostics]);
-
-  return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="brand">
-          <div className="brand-mark">TM</div>
-          <div>
-            <div className="eyebrow">TrustMemory - Member 1</div>
-            <h1>Agent Orchestration Console</h1>
-          </div>
-        </div>
-        <div className="header-status">
-          {health ? (
-            <>
-              <Badge tone="neutral">env: {health.app_env}</Badge>
-              <ModeBadge mode={health.provider_mode} />
-              <Badge tone={health.simulated_dependencies ? "fake" : "live"}>
-                {health.simulated_dependencies ? "simulated dependencies" : "live dependencies"}
-              </Badge>
-              <span className="muted small mono">{health.service}</span>
-            </>
-          ) : (
-            <span className="muted small">Checking backend...</span>
-          )}
-          <button type="button" className="btn btn-small" onClick={() => void loadDiagnostics()}>
-            Refresh health
-          </button>
-        </div>
-      </header>
-
-      {error ? (
-        <div className="content-wrap">
-          <ErrorBanner error={error} title="Backend connection problem" />
-          <div className="button-row">
-            <button type="button" className="btn" onClick={() => void loadDiagnostics()}>
-              Retry
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <nav className="tab-bar" aria-label="Workspaces">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className={`tab-button ${tab === item.key ? "tab-active" : ""}`}
-            onClick={() => setTab(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-
-      <main className="content-wrap">
-        {tab === "agents" ? <AgentsWorkspace onOpenMode={(mode) => setTab(mode)} /> : null}
-        {tab === "mode1" ? <ModeWorkbench key="mode1" mode="mode1" /> : null}
-        {tab === "mode2" ? <ModeWorkbench key="mode2" mode="mode2" /> : null}
-        {tab === "mode3" ? <ModeWorkbench key="mode3" mode="mode3" /> : null}
-        {tab === "dependencies" ? <DependenciesPanel dependencies={dependencies} /> : null}
-      </main>
-
-      <footer className="app-footer">
-        <span>
-          ModeResult envelopes distinguish candidate (CANDIDATE, unverified) from lifecycle statuses applied by collective
-          memory authority. FAKE provider and FAKE Member 2/3 adapters are clearly labelled.
-        </span>
-      </footer>
-    </div>
-  );
-}
+import {useEffect,useState} from 'react';
+import {api,type HealthResponse,type DependenciesResponse} from './api';
+import {SiteNav} from './components/shared/SiteNav';
+import {DependenciesPanel} from './components/shared/DependenciesPanel';
+import {AgentsWorkspace} from './features/agents/AgentsWorkspace';
+import {LiveWorkbench} from './features/modes/LiveWorkbench';
+import {GuidedSession,Relay} from './features/GuidedSession';
+import {Evaluation} from './features/Evaluation';
+import {apiKeyStore,memoryApi} from './features/memory/api';
+import {ApiKeyPanel} from './features/memory/ApiKeyPanel';
+import type {LessonHit} from './features/memory/types';
+import './experience.css';
+function Overview(){const [recent,setRecent]=useState<LessonHit[]>([]);useEffect(()=>{memoryApi(apiKeyStore.get()).explore({q:'',lifecycleStatus:'VERIFIED',memoryTier:'',limit:4,offset:0}).then(x=>setRecent(x.lessons)).catch(()=>{})},[]);return <><section className="hero"><div className="hero-copy"><p className="kicker">Collective intelligence · verified by evidence</p><h1>One discovery.<br/><em>A smarter team.</em></h1><p>Give agents a shared memory that earns trust through independent tests. See how a useful discovery reaches the next agent.</p><div className="hero-buttons"><a className="pill-primary" href="/?page=session">Try the guided session →</a><a className="text-link" href="/?page=agents">Start a custom task</a></div></div><Relay/></section><section className="journey"><a href="/?page=agents"><span className="journey-node"/>Discover<small>Give Alpha a task.</small></a><a href="/?page=verify"><span className="journey-node"/>Challenge<small>Run independent tests.</small></a><a href="/knowledge.html"><span className="journey-node"/>Share<small>Admit verified knowledge.</small></a><a href="/?page=session"><span className="journey-node"/>Use<small>Watch Beta learn.</small></a></section><section className="recent"><h2>Recently verified lessons</h2>{recent.length?recent.map(x=><a key={x.record.lesson_id} href={`/knowledge.html#lesson=${encodeURIComponent(x.record.lesson_id)}`}><span>{x.record.draft.title}</span><span>Verified · v{x.record.version} ↗</span></a>):<p>No verified lessons found. Start a guided session or run a task.</p>}</section></>}
+export default function App(){const page=new URLSearchParams(location.search).get('page')??'overview';const [health,setHealth]=useState<HealthResponse|null>(null),[deps,setDeps]=useState<DependenciesResponse|null>(null),[key,setKey]=useState(apiKeyStore.get()),[refresh,setRefresh]=useState(0);useEffect(()=>{api.health().then(setHealth).catch(()=>{});api.dependencies().then(setDeps).catch(()=>{})},[refresh]);return <div className="experience"><SiteNav current={page}/><main className="site-main" key={refresh}>{page==='overview'?<Overview/>:page==='session'?<GuidedSession/>:page==='agents'?<><LiveWorkbench initialMode="mode2" agentWorkspace/><details className="technical-detail"><summary>Agent registry and administration</summary><AgentsWorkspace onOpenMode={()=>{location.href='/?page=verify'}}/></details></>:page==='verify'?<LiveWorkbench/>:page==='evaluation'?<Evaluation/>:<Overview/>}</main><footer className="site-footer"><span>{health?`${health.provider_mode==='FAKE'?'Deterministic model provider':'Live model provider'} · ${deps?.dependencies?.find(x=>x.dependency==='verification')?.mode??'unknown'} verifier`:'Backend status unavailable'}</span><details><summary>Connection & permissions</summary><ApiKeyPanel apiKey={key} highlight={false} onSave={v=>{apiKeyStore.set(v);setKey(v);setRefresh(r=>r+1)}}/><DependenciesPanel dependencies={deps}/></details></footer></div>}

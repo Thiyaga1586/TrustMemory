@@ -32,8 +32,8 @@ AGENT EXECUTION -> EXECUTION TRACE -> EXPERIENCE EXTRACTION -> STRUCTURED LESSON
 | Area | Owner | Status |
 | --- | --- | --- |
 | Shared contracts and ports, agents, model provider, orchestration (modes 1–3), agent APIs, Agent Workspace UI | Member 1 | Implemented (`feat/agent-orchestration`) |
-| Collective memory: SQLite storage, lifecycle, retrieval, trust and freshness, conflict detection and review, Memory API, Knowledge Explorer and Conflict Review UIs | Member 2 | Implemented (`feat/member2-collective-memory`); not yet wired into orchestration, see [integration status](#integration-status-and-deployment-requirements) |
-| Independent sandbox, fixture execution, verification engine, benchmark, Verification Lab | Member 3 | Not in this repository yet |
+| Collective memory: SQLite storage, lifecycle, retrieval, trust and freshness, conflict detection and review, Memory API, Knowledge Explorer and Conflict Review UIs | Member 2 | Implemented and connected in live mode |
+| Independent sandbox, fixture execution, verification engine, benchmark, Verification Lab | Member 3 | Backend implemented; UI deferred |
 
 ## Architecture
 
@@ -152,8 +152,7 @@ Full reference: [docs/member2/database.md](docs/member2/database.md).
 
 ### Member 3: verification
 
-Not in this repository yet. Member 1's `FakeVerifierClient` and `FakeActionExecutor` stand in
-for it, and their output is always labelled `FAKE` / simulated.
+Real SQLite fixtures and four allowlisted remediation actions, target/holdout replay, claim-level assessment, durable evidence, curated runbooks, and the 40-case comparative benchmark are available in live mode. See [Member 3 integration](docs/member3/integration.md), [verification](docs/member3/verification.md) and [evaluation](docs/member3/evaluation.md).
 
 ## Setup
 
@@ -305,24 +304,14 @@ node --test tests/memory/format.test.ts tests/memory/conflictFormat.test.ts
 
 ## Integration status and deployment requirements
 
-Member 2's collective memory works on its own through its HTTP API and UI. Integrating it with
-the rest of the system is **postponed**. The items below are open; each names who owns it.
+`DEPENDENCY_MODE=live` connects Member 1 to persistent collective memory and the real SQLite verifier. The application shares one memory service instance with the memory HTTP API. All three modes are covered by integration tests using the four actions. The deterministic provider may be used for local testing, with its simulated label preserved.
 
-**Integration (postponed):**
+```sh
+DEPENDENCY_MODE=live LLM_PROVIDER=fake MEMORY_API_AUTH_MODE=disabled python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+python -m backend.app.evaluation --output data/evaluation
+```
 
-- **Orchestration still uses the fake memory.** No `MemoryPort` adapter over Member 2's services
-  exists yet. Member 1's orchestration therefore still talks to `FakeMemoryAdapter`
-  (`DEPENDENCY_MODE=fake`). `DEPENDENCY_MODE=live` needs real Member 2 and Member 3 adapters
-  injected into `build_container()`; otherwise startup fails with `ConfigError`. The port
-  signatures are in
-  [docs/member1/integration_dependencies.md](docs/member1/integration_dependencies.md).
-  (Members 1 and 2)
-- **Member 3's verifier is not available.** Until it is, verification reports come only from
-  Member 1's fake verifier. The Memory API rejects such simulated reports unless
-  `MEMORY_API_ACCEPT_SIMULATED_REPORTS=true`, and simulated verification caps trust at MEDIUM.
-  (Member 3)
-- **Navigation.** The Agent Workspace does not link to the Knowledge Explorer or Conflict
-  Review pages. Both Member 2 pages link back to it. (Member 1's choice)
+The existing frontend has older PostgreSQL demo presets. Use the SQLite examples in `docs/member3/examples/` for real verification. Member 3's new verification and evaluation frontend views are deferred. The live orchestration APIs require existing memory credentials unless local development authentication is explicitly disabled.
 
 **Deployment requirements:**
 
@@ -364,3 +353,53 @@ the rest of the system is **postponed**. The items below are open; each names wh
   - [Testing](docs/member1/testing.md)
   - [Handoff](docs/member1/handoff.md)
   - [Repository audit](docs/member1/repository_audit.md)
+
+### Launch with a private Groq key
+
+From the repository root, use your project Python environment:
+
+```bash
+python scripts/launch_groq.py
+```
+
+The terminal prompts for your Groq API key with hidden input. It passes the key
+to the backend process and does not write it to a file. If `LLM_API_KEY` is
+already set in the environment, the launcher uses it. Restarting without that
+variable prompts again. Use `--port 8011` if port 8000 is occupied and point
+Vite's `VITE_API_TARGET` at the same port. The launcher selects Groq GPT-OSS
+120B and live memory and verification. Agent calls send task data to Groq.
+Automatic model failover is not enabled by this launcher.
+
+The launcher automatically uses `.venv` when present. If it is missing, set it up
+with Python 3.11 or newer, for example on macOS with Homebrew Python 3.13:
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -e .
+python3 scripts/launch_groq.py
+```
+
+The key is requested after the Python dependency check.
+
+The local Groq launcher binds to 127.0.0.1 and defaults memory API authentication
+to disabled for local development. Set `MEMORY_API_AUTH_MODE=required` and
+configure `MEMORY_API_KEYS` to require authentication. Never expose the
+unauthenticated development server to a network.
+
+The Groq launcher now enables live failover in order from GPT-OSS 120B to
+GPT-OSS 20B to local Ollama `qwen3.5:9b`. Failover occurs on timeouts,
+rate limits and service outages. Authentication and invalid requests stop the
+run for correction. The selected provider and model appear in execution
+traces. No simulated provider is used as a fallback.
+
+For the optional local fallback on macOS, install Ollama, start it, and run
+
+```bash
+ollama pull qwen3.5:9b
+ollama list
+```
+
+The launcher checks the local model before using it. Without Ollama or the
+model, a cloud outage returns an error. Override `OLLAMA_MODEL` for a
+smaller installed model if needed. Run the launcher again after changing
+configuration. Local inference and cloud access require separate smoke tests.

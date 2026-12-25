@@ -44,7 +44,7 @@ def build_alpha_profile() -> AgentProfile:
             record_outcome=True,
         ),
         maximum_tool_steps=3,
-        timeout_seconds=30.0,
+        timeout_seconds=120.0,
         created_at=PROFILE_CREATED_AT,
     )
 
@@ -80,7 +80,7 @@ def build_beta_profile() -> AgentProfile:
             record_outcome=True,
         ),
         maximum_tool_steps=3,
-        timeout_seconds=30.0,
+        timeout_seconds=120.0,
         created_at=PROFILE_CREATED_AT,
     )
 
@@ -111,7 +111,7 @@ def build_gamma_profile() -> AgentProfile:
             record_outcome=False,
         ),
         maximum_tool_steps=0,
-        timeout_seconds=30.0,
+        timeout_seconds=120.0,
         created_at=PROFILE_CREATED_AT,
     )
 

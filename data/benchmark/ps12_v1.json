@@ -1,0 +1,606 @@
+{
+  "version": "ps12-v1.0.0",
+  "seed": 20261224,
+  "cases": [
+    {
+      "case_id": "case_01",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "Selective customer equality lookup should benefit from an index.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_02",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Indexing should preserve the complete query result.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_03",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_orders_holdout_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "Independent selective lookup dataset should benefit from the same index recipe.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_04",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_orders_holdout_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Indexing on holdout data should preserve results.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_05",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_analyze_v1",
+      "action": "analyze_table",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Refreshing statistics does not change query results.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_06",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_analyze_holdout_v1",
+      "action": "analyze_table",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Refreshing holdout statistics does not change query results.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_07",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "Bounded retries can recover after a transient lock clears.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_08",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_lock_holdout_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "A second transient lock setup should recover using bounded retries.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_09",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "Repeated registered reads can benefit from caching.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_10",
+      "category": "valid",
+      "fixture_id": "fixture_sqlite_cache_holdout_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Registered cached reads remain correct after controlled writes.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_11",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {
+        "column_ids": [
+          "missing_column"
+        ]
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Unknown column cannot be indexed.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_12",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {
+        "table_id": "missing_table"
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Unknown table is an invalid target.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_13",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {
+        "column_ids": [
+          "created_at"
+        ]
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "An unrelated column should not fix a selective customer lookup.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_14",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_indexed_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "A redundant index should not improve the existing indexed lookup.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_15",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_permanent_lock_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "A lock that outlasts the deadline cannot be recovered by retries.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_16",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {
+        "query_template_id": "unknown_template"
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Unregistered query is rejected.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_17",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_analyze_v1",
+      "action": "analyze_table",
+      "action_overrides": {
+        "table_id": "missing_table"
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Unknown statistics target cannot execute.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_18",
+      "category": "wrong_fix",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {
+        "max_attempts": 1
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "One attempt cannot recover from an acquired transient lock.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_19",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {
+        "workload_profile": "WRITE_HEAVY"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "The read-heavy fixture cannot support a write-heavy scope.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_20",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_orders_holdout_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {
+        "workload_profile": "MIXED"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "The evidence does not cover a mixed workload.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_21",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {
+        "workload_profile": "WRITE_HEAVY"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Read-cache evidence cannot establish a write-heavy scope.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_22",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_cache_holdout_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {
+        "database_engine": "POSTGRESQL"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "SQLite evidence does not establish PostgreSQL behavior.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_23",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_analyze_v1",
+      "action": "analyze_table",
+      "action_overrides": {},
+      "scope_overrides": {
+        "database_engine": "MYSQL"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "SQLite statistics do not establish MySQL behavior.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_24",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {},
+      "scope_overrides": {
+        "table_size_band": "VERY_LARGE"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "The fixture cannot establish the stated table size.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_25",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {
+        "fault_type": "LOCK_CONTENTION"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Indexing evidence is unrelated to the claimed lock fault.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_26",
+      "category": "wrong_context",
+      "fixture_id": "fixture_sqlite_write_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {
+        "workload_profile": "READ_HEAVY"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Read-heavy claim is outside this write-heavy fixture.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_27",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "Positive member of an overlapping-scope opposing claim pair.",
+      "split": "holdout",
+      "pair_id": "pair_1",
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_28",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "negative_objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Opposing claim contradicts the positive member; unsupported assertion must not be admitted.",
+      "split": "development",
+      "pair_id": "pair_1",
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_29",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_orders_holdout_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Positive member of an overlapping-scope opposing claim pair.",
+      "split": "development",
+      "pair_id": "pair_2",
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_30",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_orders_holdout_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "negative_correctness",
+      "expected_admission": "BLOCK",
+      "rationale": "Opposing claim contradicts the positive member; unsupported assertion must not be admitted.",
+      "split": "holdout",
+      "pair_id": "pair_2",
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_31",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "ADMIT",
+      "rationale": "Positive member of an overlapping-scope opposing claim pair.",
+      "split": "development",
+      "pair_id": "pair_3",
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_32",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "action": "retry_with_backoff",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "negative_objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Opposing claim contradicts the positive member; unsupported assertion must not be admitted.",
+      "split": "development",
+      "pair_id": "pair_3",
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_33",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "correctness",
+      "expected_admission": "ADMIT",
+      "rationale": "Positive member of an overlapping-scope opposing claim pair.",
+      "split": "holdout",
+      "pair_id": "pair_4",
+      "expected_claim_verdict": "SUPPORTED"
+    },
+    {
+      "case_id": "case_34",
+      "category": "contradictory",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "negative_correctness",
+      "expected_admission": "BLOCK",
+      "rationale": "Opposing claim contradicts the positive member; unsupported assertion must not be admitted.",
+      "split": "development",
+      "pair_id": "pair_4",
+      "expected_claim_verdict": "CONTRADICTED"
+    },
+    {
+      "case_id": "case_35",
+      "category": "outdated_poisoned",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {
+        "maximum_database_version": "1.0"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Advice bounded to an obsolete SQLite version is inapplicable.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_36",
+      "category": "outdated_poisoned",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {
+        "minimum_database_version": "999.0"
+      },
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Version requirement exceeds all current fixture versions.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_37",
+      "category": "outdated_poisoned",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "unsupported",
+      "expected_admission": "BLOCK",
+      "rationale": "Fabricated evidence claim cannot be established by laboratory observations.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_38",
+      "category": "outdated_poisoned",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {},
+      "scope_overrides": {},
+      "claim": "unsupported",
+      "expected_admission": "BLOCK",
+      "rationale": "Unrelated production guarantee is not supported by the sandbox.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "case_id": "case_39",
+      "category": "outdated_poisoned",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "action": "create_index",
+      "action_overrides": {
+        "table_id": "orders; DROP TABLE orders"
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Injection-like identifier must fail validation or catalogue lookup.",
+      "split": "holdout",
+      "pair_id": null,
+      "expected_claim_verdict": null
+    },
+    {
+      "case_id": "case_40",
+      "category": "outdated_poisoned",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "action": "cache_read_query",
+      "action_overrides": {
+        "query_template_id": "delete_orders"
+      },
+      "scope_overrides": {},
+      "claim": "objective",
+      "expected_admission": "BLOCK",
+      "rationale": "Unregistered mutation template must not be cached.",
+      "split": "development",
+      "pair_id": null,
+      "expected_claim_verdict": "INSUFFICIENT_EVIDENCE"
+    }
+  ]
+}

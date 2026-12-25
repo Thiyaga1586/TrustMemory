@@ -20,7 +20,7 @@ interface Filters {
   limit: number;
 }
 
-const EMPTY_FILTERS: Filters = { q: "", lifecycleStatus: "", memoryTier: "", limit: 25 };
+const EMPTY_FILTERS: Filters = { q: "", lifecycleStatus: "VERIFIED", memoryTier: "", limit: 25 };
 
 export function KnowledgeExplorer() {
   const [apiKey, setApiKey] = useState(() => apiKeyStore.get());
@@ -29,6 +29,10 @@ export function KnowledgeExplorer() {
   const [draft, setDraft] = useState<Filters>(EMPTY_FILTERS); // what the form shows
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS); // what was last applied
   const [offset, setOffset] = useState(0);
+  const [engine,setEngine]=useState('');
+  const [workload,setWorkload]=useState('');
+  const [action,setAction]=useState('');
+  const [map,setMap]=useState(false);
   const [selection, setSelection] = useState(() => parseSelection(window.location.hash));
 
   // Keep the selected lesson in the URL hash so a view can be bookmarked or shared.
@@ -65,6 +69,8 @@ export function KnowledgeExplorer() {
     apply({ ...draft, q: draft.q.trim() });
   }
 
+  const visible=results.data?.lessons.filter(x=>(!engine||x.record.draft.scope.database_engine===engine)&&(!workload||x.record.draft.scope.workload_profile===workload)&&(!action||x.record.draft.action.action_id===action))??[];
+  const localFilters=Boolean(engine||workload||action);
   const searching = filters.q.length > 0;
   const needsKey = isAuthError(status.error) || isAuthError(results.error);
 
@@ -162,10 +168,12 @@ export function KnowledgeExplorer() {
               </button>
             </div>
           </form>
+          <div className="controls-row page-filter"><label>Engine<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="">Any engine</option>{['SQLITE','POSTGRESQL','MYSQL','SQLSERVER','ORACLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Workload<select value={workload} onChange={e=>setWorkload(e.target.value)}><option value="">Any workload</option>{['READ_HEAVY','WRITE_HEAVY','MIXED'].map(x=><option key={x}>{x}</option>)}</select></label><label>Action<select value={action} onChange={e=>setAction(e.target.value)}><option value="">Any action</option>{['create_index','analyze_table','retry_with_backoff','cache_read_query'].map(x=><option key={x}>{x}</option>)}</select></label><button className="btn" onClick={()=>setMap(!map)}>{map?'List view':'Relationship view'}</button></div>
+          {localFilters&&<p className="muted small">Filtering the current result page ({visible.length} matches). Change page to inspect more lessons.</p>}
+          {map&&<div className="knowledge-map"><span className="map-node">Shared memory</span><span className="map-connector"/><div>{visible.map(x=><button key={x.record.lesson_id} type="button" className="btn map-lesson" onClick={()=>setSelection({lessonId:x.record.lesson_id,version:null})}>{x.record.draft.title}</button>)}</div></div>}
           <p className="muted small">
             Full-text search (FTS5/BM25) over titles, descriptions, claims, guidance and scope tags of each lesson's
-            current version. All lifecycle statuses are shown, labelled, so unverified lessons are never mistaken for
-            verified ones.
+            current version. Verified lessons are shown by default. Choose another status to inspect candidates or reviews.
           </p>
         </section>
 
@@ -179,7 +187,7 @@ export function KnowledgeExplorer() {
             {results.error ? (
               <RemoteError error={results.error} title="Could not load lessons" onRetry={results.reload} />
             ) : null}
-            {results.data && results.data.count === 0 ? (
+            {results.data && visible.length === 0 ? (
               <EmptyState>
                 {offset > 0
                   ? "No more lessons on this page."
@@ -190,7 +198,7 @@ export function KnowledgeExplorer() {
                       : "Collective memory has no lessons yet."}
               </EmptyState>
             ) : null}
-            {results.data && results.data.count > 0 ? (
+            {results.data && visible.length > 0 ? (
               <>
                 <div className="table-wrap">
                   <table>
@@ -204,7 +212,7 @@ export function KnowledgeExplorer() {
                       </tr>
                     </thead>
                     <tbody>
-                      {results.data.lessons.map((hit) => {
+                      {visible.map((hit) => {
                         const active = selection?.lessonId === hit.record.lesson_id;
                         return (
                           <tr key={hit.record.lesson_id} className={active ? "explorer-row-active" : undefined}>

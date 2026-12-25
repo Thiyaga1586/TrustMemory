@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
-from backend.app.api.dependencies import get_container
+from backend.app.api.dependencies import authorize_live_run, get_container
 from backend.app.agents.safety import safe_identifier
 from backend.app.contracts.agents import AgentProfile, AgentRun, ModelMetadata
 from backend.app.contracts.base import utc_now
@@ -114,8 +114,9 @@ def build_run_response(result: ModeResult, *, container: DependencyContainer) ->
 
 @router.post("/run", response_model=RunResponse, summary="Run one agent task through Mode 2")
 def run_task(
-    request: RunRequest, container: DependencyContainer = Depends(get_container)
+    request: RunRequest, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> RunResponse:
+    authorize_live_run(http_request, request.agent_id)
     if request.mode is not ExecutionMode.MODE_2_SOLVE_AND_VERIFY:
         raise ValidationProblem(
             "POST /api/v1/tasks/run supports only MODE_2_SOLVE_AND_VERIFY. Use "
@@ -135,8 +136,13 @@ def run_task(
 
 
 @router.get("/{run_id}", response_model=RunResponse, summary="Fetch a previously created run")
-def get_run(run_id: str, container: DependencyContainer = Depends(get_container)) -> RunResponse:
-    return container.run_manager.get(run_id)
+def get_run(run_id: str, http_request: Request, container: DependencyContainer = Depends(get_container)) -> RunResponse:
+    if container.settings.dependency_mode == "live":
+        from backend.app.memory.api.security import get_principal
+        get_principal(http_request)
+    result = container.run_manager.get(run_id)
+    authorize_live_run(http_request, result.agent_id)
+    return result
 
 
 __all__ = ["build_run_response", "router"]

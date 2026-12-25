@@ -75,6 +75,12 @@ class ProviderNotConfiguredError(ProviderCallError):
     default_retryable = False
 
 
+class ProviderGenerationCallError(ProviderBadResponseCallError):
+    """Upstream generation failed JSON validation for an otherwise valid request."""
+
+    default_retryable = True
+
+
 __all__ = [
     "ProviderAuthCallError",
     "ProviderBadResponseCallError",

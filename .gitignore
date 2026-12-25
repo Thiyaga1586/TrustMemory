@@ -38,3 +38,10 @@ data/memory/
 *.sqlite3-shm
 *.db-wal
 *.db-shm
+
+# Member 3 runtime artifacts
+data/evaluation/
+data/verification/
+
+# Exploratory live-model runs remain local. Final reviewed matrix is versioned.
+data/live-matrix/

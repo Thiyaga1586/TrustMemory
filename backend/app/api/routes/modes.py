@@ -8,9 +8,9 @@ validation errors and registry/permission errors use non-2xx envelopes.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
-from backend.app.api.dependencies import get_container
+from backend.app.api.dependencies import authorize_live_run, get_container
 from backend.app.contracts.modes import (
     Mode1Request,
     Mode2Request,
@@ -28,8 +28,9 @@ router = APIRouter(prefix="/modes", tags=["modes"])
     summary="Mode 1: verify a supplied lesson draft, text or external trace",
 )
 def verify_lesson(
-    request: Mode1Request, container: DependencyContainer = Depends(get_container)
+    request: Mode1Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
+    authorize_live_run(http_request)
     return container.mode_service.verify_lesson(request)
 
 
@@ -39,8 +40,9 @@ def verify_lesson(
     summary="Mode 2: run a specialist agent (Alpha/Beta) and verify its candidate lesson",
 )
 def solve_and_verify(
-    request: Mode2Request, container: DependencyContainer = Depends(get_container)
+    request: Mode2Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
+    authorize_live_run(http_request, request.agent_id)
     return container.mode_service.solve_and_verify(request)
 
 
@@ -50,8 +52,9 @@ def solve_and_verify(
     summary="Mode 3: Gamma advisory runbook review plus runbook-backed verification",
 )
 def runbook_verify(
-    request: Mode3Request, container: DependencyContainer = Depends(get_container)
+    request: Mode3Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
+    authorize_live_run(http_request)
     return container.mode_service.runbook_verify(request)
 
 

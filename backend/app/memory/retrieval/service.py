@@ -11,7 +11,7 @@ Pipeline, all inside one read snapshot so ranking and returned lessons agree:
    ``lesson_search`` index (weighted columns) plus query-term coverage. Scope-compatible
    lessons that match no term are kept (ranked last) and say so in ``limitations``.
 
-Trust scoring and conflict handling are deliberately not part of this module.
+Live composition checks the current version, policy, fixture identity and verification age before ranking. Optional sentence-vector relevance and bounded reliability and freshness contributions rank only eligible lessons.
 """
 
 from __future__ import annotations
@@ -35,12 +35,14 @@ from backend.app.contracts.retrieval import (
 )
 from backend.app.contracts.tasks import TaskContext
 from backend.app.domain.scope import check_lesson_scope
-from backend.app.memory.db import MemoryDatabase, current_schema_version
+from backend.app.memory.db import MemoryDatabase, current_schema_version, to_db_timestamp, to_json
 from backend.app.memory.enums import MemoryTier
 from backend.app.memory.repositories._base import Clock, RepositoryBase, require_identifier, revalidate
 from backend.app.memory.repositories.lessons import LessonRepository
-from backend.app.memory.repositories.verification_refs import VerificationReference, find_verification_reference
-
+from backend.app.memory.repositories.verification_refs import (
+    VerificationReference,
+    find_verification_reference,
+)
 from backend.app.memory.trust import (
     FreshnessLevel,
     TrustAssessment,
@@ -49,6 +51,7 @@ from backend.app.memory.trust import (
     assess_trust,
 )
 
+from .embeddings import EmbeddingCache, EmbeddingProvider, cosine, valid_vector
 from .index import bm25_scores, term_coverage
 from .query import query_terms
 
@@ -101,6 +104,7 @@ class _Candidate:
     bm25: float = 0.0
     coverage: float = 0.0
     components: RelevanceComponents | None = None
+    ranking_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -169,13 +173,28 @@ class RetrievalService(RepositoryBase):
         clock: Clock = utc_now,
         lessons: LessonRepository | None = None,
         trust: TrustService | None = None,
+        embedding_provider: EmbeddingProvider | None = None,
+        strict_eligibility: bool = False,
+        policy_version: str | None = None,
+        max_age_days: int = 90,
+        ranking_mode: str = "hybrid",
     ) -> None:
         super().__init__(db, clock=clock)
         self._lessons = lessons or LessonRepository(db, clock=clock)
         self._trust = trust or TrustService(db, clock=clock, lessons=self._lessons)
+        if ranking_mode not in ("lexical", "semantic", "hybrid"):
+            raise ValueError("Unknown ranking mode")
+        self._ranking_mode = ranking_mode
+        self._embedding_provider = embedding_provider if ranking_mode != "lexical" else None
+        self._cache = EmbeddingCache(db.path)
+        self._strict = strict_eligibility
+        self._policy_version = policy_version
+        self._max_age_days = max_age_days
 
     # ------------------------------------------------------------------ public API
-    def retrieve_lessons(self, query: RetrievalQuery, *, conn: sqlite3.Connection | None = None) -> RetrievalResponse:
+    def retrieve_lessons(
+        self, query: RetrievalQuery, *, conn: sqlite3.Connection | None = None
+    ) -> RetrievalResponse:
         query = revalidate(query, RetrievalQuery, what="RetrievalQuery")
         with self._read(conn) as c:
             ranking = self._rank(c, query.task_context, query.query_text, query.include_conditional)
@@ -236,7 +255,9 @@ class RetrievalService(RepositoryBase):
         )
 
     # ------------------------------------------------------------------ ranking
-    def _rank(self, c: sqlite3.Connection, task: TaskContext, query_text: str, include_conditional: bool) -> Ranking:
+    def _rank(
+        self, c: sqlite3.Connection, task: TaskContext, query_text: str, include_conditional: bool
+    ) -> Ranking:
         eligible = eligible_statuses(include_conditional)
         rows = c.execute(
             "SELECT l.lesson_id, l.current_version, l.memory_tier, v.version, v.lifecycle_status, v.rowid AS rid "
@@ -250,7 +271,19 @@ class RetrievalService(RepositoryBase):
         exclusions: list[Exclusion] = []
         candidates: list[_Candidate] = []
         for lesson_id, versions in by_lesson.items():  # versions newest first
-            chosen = next((v for v in versions if LessonLifecycleStatus(v["lifecycle_status"]) in eligible), None)
+            chosen = next(
+                (v for v in versions if LessonLifecycleStatus(v["lifecycle_status"]) in eligible), None
+            )
+            if chosen is not versions[0] and (
+                self._strict
+                or LessonLifecycleStatus(versions[0]["lifecycle_status"])
+                in {
+                    LessonLifecycleStatus.QUARANTINED,
+                    LessonLifecycleStatus.DEPRECATED,
+                    LessonLifecycleStatus.NEEDS_REVIEW,
+                }
+            ):
+                chosen = None
             if chosen is None:
                 current = versions[0]
                 status = LessonLifecycleStatus(current["lifecycle_status"])
@@ -269,6 +302,47 @@ class RetrievalService(RepositoryBase):
                 for v in versions
                 if int(v["version"]) > record.version
             ]
+            if self._strict:
+                ref = (
+                    find_verification_reference(c, record.verification_id) if record.verification_id else None
+                )
+                reason = None
+                if ref is None or ref.is_simulated or ref.disposition.value != "APPLIED":
+                    reason = "Missing independent verification"
+                elif self._policy_version and ref.policy_version != self._policy_version:
+                    reason = "Verification policy changed; re-verification required"
+                elif (self._clock() - ref.received_at).total_seconds() > self._max_age_days * 86400:
+                    reason = "Verification expired; re-verification required"
+                elif c.execute(
+                    "SELECT 1 FROM outcomes WHERE lesson_id=? AND lesson_version=? AND outcome='FAILURE' AND recorded_at>? AND scope_json=? LIMIT 1",
+                    (
+                        record.lesson_id,
+                        record.version,
+                        to_db_timestamp(ref.received_at),
+                        to_json(record.draft.scope),
+                    ),
+                ).fetchone():
+                    reason = "Downstream failure after verification; re-verification required"
+                if (
+                    reason is None
+                    and ref is not None
+                    and record.draft.action.database_engine.value == "SQLITE"
+                ):
+                    try:
+                        from backend.app.verification.fixtures import get_fixture
+
+                        report = json.loads(ref.report_json)
+                        if report.get("verifier_version", "").startswith("sqlite-verifier"):
+                            runs = report.get("fixture_runs", [])
+                            if not runs or any(
+                                get_fixture(run["fixture_id"]).checksum not in run["notes"] for run in runs
+                            ):
+                                reason = "Fixture revision changed or unrecorded; re-verification required"
+                    except (ValueError, KeyError, TypeError):
+                        reason = "Fixture revision cannot be validated; re-verification required"
+                if reason:
+                    exclusions.append(Exclusion(lesson_id, record.version, reason, "lifecycle"))
+                    continue
             candidates.append(
                 _Candidate(
                     record=record,
@@ -277,7 +351,9 @@ class RetrievalService(RepositoryBase):
                     explanation=explanation,
                     newer_versions=newer,
                     verification=(
-                        find_verification_reference(c, record.verification_id) if record.verification_id else None
+                        find_verification_reference(c, record.verification_id)
+                        if record.verification_id
+                        else None
                     ),
                 )
             )
@@ -299,6 +375,15 @@ class RetrievalService(RepositoryBase):
         scores = bm25_scores(c, terms, rowids)
         coverage = term_coverage(c, terms, rowids)
         best = max(scores.values(), default=0.0)
+        query_vector = None
+        provider = self._embedding_provider
+        if provider and candidates:
+            try:
+                query_vector = provider.embed([query_text or task_query_text(task)])[0]
+                if not valid_vector(query_vector):
+                    query_vector = None
+            except Exception:  # noqa: BLE001 - optional model failures use lexical fallback
+                query_vector = None
         for cand in candidates:
             cand.bm25 = scores.get(cand.rowid, 0.0)
             cand.coverage = coverage.get(cand.rowid, 0.0)
@@ -308,13 +393,36 @@ class RetrievalService(RepositoryBase):
                 semantic = 0.5 * cand.coverage + 0.5 * relative
             else:
                 semantic = 0.0
+            lexical = semantic
+            if provider and query_vector is not None:
+                try:
+                    draft = cand.record.draft
+                    text = " ".join(
+                        [draft.title, draft.description, *(claim.statement for claim in draft.claims)]
+                    )
+                    vector = self._cache.get(provider, cand.record.lesson_id, cand.record.version, text)
+                    if not valid_vector(vector) or len(vector) != len(query_vector):
+                        raise ValueError("Invalid sentence vector")
+                    dense = cosine(query_vector, vector)
+                    semantic = dense if self._ranking_mode == "semantic" else 0.45 * lexical + 0.55 * dense
+                    cand.ranking_note = f"{self._ranking_mode.title()} {provider.model_id}: lexical {lexical:.3f}, cosine {dense:.3f}."
+                except Exception:  # noqa: BLE001 - derived cache and optional model failures
+                    cand.ranking_note = "Embedding unavailable; lexical fallback."
+            elif provider:
+                cand.ranking_note = "Embedding unavailable or query has no vector; lexical fallback."
             lifecycle = LIFECYCLE_FACTORS[cand.record.lifecycle_status]
             scope = 1.0  # only fully compatible lessons reach ranking
+            combined = scope * lifecycle * (0.5 + 0.5 * semantic)
+            if self._strict and cand.trust:
+                combined *= 0.85 + 0.10 * cand.trust.trust_score + 0.05 * cand.trust.freshness
+                cand.ranking_note += (
+                    f" Reliability {cand.trust.trust_score:.3f}; freshness {cand.trust.freshness:.3f}."
+                )
             cand.components = RelevanceComponents(
                 semantic_similarity=_score(semantic),
                 scope_compatibility=scope,
                 lifecycle_factor=lifecycle,
-                combined=_score(scope * lifecycle * (0.5 + 0.5 * semantic)),
+                combined=_score(combined),
             )
         candidates.sort(key=lambda cand: (-cand.components.combined, -cand.bm25, cand.record.lesson_id))
         return Ranking(
@@ -335,7 +443,9 @@ class RetrievalService(RepositoryBase):
 
     # ------------------------------------------------------------------ shaping
     def _response(self, query: RetrievalQuery, ranking: Ranking) -> RetrievalResponse:
-        results = [self._result(cand, rank, ranking) for rank, cand in enumerate(ranking.ranked[: query.top_k], 1)]
+        results = [
+            self._result(cand, rank, ranking) for rank, cand in enumerate(ranking.ranked[: query.top_k], 1)
+        ]
         reasons = [
             _short(f"{item.lesson_id} v{item.version}: {item.reason}")
             for item in ranking.exclusions[:MAX_EXCLUDED_REASONS]
@@ -380,17 +490,26 @@ class RetrievalService(RepositoryBase):
                 "No query term matched this lesson's indexed text; it is included only because its scope is compatible."
             )
         if ranking.used_task_terms:
-            notes.append("Query text had no searchable terms; lexical ranking used terms from the task context.")
+            notes.append(
+                "Query text had no searchable terms; lexical ranking used terms from the task context."
+            )
         if record.lifecycle_status is LessonLifecycleStatus.CONDITIONAL:
             notes.append(
                 "CONDITIONAL lesson: verification supported it only under conditions; "
                 "check preconditions and avoid_when before applying."
             )
         for version, status in cand.newer_versions:
-            notes.append(f"Newer version {version} is {status.value} and was not used; this result is version {record.version}.")
+            notes.append(
+                f"Newer version {version} is {status.value} and was not used; this result is version {record.version}."
+            )
         if cand.memory_tier is MemoryTier.REFERENCE:
-            notes.append("Reference-tier lesson imported from curated material, not learned from an agent run.")
-        notes.append("Semantic similarity is lexical (SQLite FTS5/BM25 term matching), not embedding-based.")
+            notes.append(
+                "Reference-tier lesson imported from curated material, not learned from an agent run."
+            )
+        notes.append(
+            cand.ranking_note
+            or "Semantic similarity is lexical (SQLite FTS5/BM25 term matching), not embedding-based."
+        )
         notes.extend(self._verification_notes(cand.verification))
         return [_short(note) for note in notes][:MAX_LIMITATIONS]
 
@@ -408,10 +527,12 @@ class RetrievalService(RepositoryBase):
         notes.extend(f"Verifier limitation: {item}" for item in limitations if isinstance(item, str))
         return notes
 
-    def _onboarding_notes(self, response: RetrievalResponse, ranking: Ranking, query: RetrievalQuery) -> list[str]:
+    def _onboarding_notes(
+        self, response: RetrievalResponse, ranking: Ranking, query: RetrievalQuery
+    ) -> list[str]:
         statuses = "VERIFIED or CONDITIONAL" if query.include_conditional else "VERIFIED"
         notes = [
-            "LIVE collective memory: lessons ranked with SQLite FTS5/BM25 over shared and reference lessons.",
+            "LIVE collective memory: eligible lessons ranked with SQLite FTS5/BM25 and configured embedding provider.",
             f"Only {statuses} lessons whose scope is fully compatible with this task are included.",
         ]
         if response.results:
@@ -428,7 +549,9 @@ class RetrievalService(RepositoryBase):
                 f"{len(ranking.exclusions)} lesson(s) were excluded for lifecycle or scope reasons; see excluded_lessons."
             )
         if len(ranking.ranked) > query.top_k:
-            notes.append(f"{len(ranking.ranked) - query.top_k} compatible lesson(s) ranked below the top {query.top_k}.")
+            notes.append(
+                f"{len(ranking.ranked) - query.top_k} compatible lesson(s) ranked below the top {query.top_k}."
+            )
         return [_short(note) for note in notes][:MAX_LIMITATIONS]
 
 

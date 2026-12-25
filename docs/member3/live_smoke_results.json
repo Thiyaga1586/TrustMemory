@@ -1,0 +1,112 @@
+{
+  "results": [
+    {
+      "agent": "Alpha",
+      "status": "COMPLETED",
+      "lifecycle_status": "VERIFIED",
+      "memory_usage": {
+        "status": "APPLIED",
+        "retrieved_count": 3,
+        "applied_lesson_id": "lesson_1f62c80e10714fa1a095b0aad99c4070",
+        "applied_lesson_version": 1,
+        "starter_pack_id": "starter_pack_agent_alpha_1cc1792121b41d56",
+        "memory_mode": "LIVE",
+        "is_simulated": false
+      },
+      "model_metadata": {
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-20b",
+        "provider_mode": "LIVE",
+        "adapter": "OpenAICompatibleProvider",
+        "prompt_version": "alpha-v1.0.0",
+        "temperature": 0.0,
+        "request_ids": [
+          "run_b457b682d0984a119182_p1_AgentReasoningResponse",
+          "run_b457b682d0984a119182_p2_AgentFinalResponse"
+        ],
+        "total_model_calls": 2,
+        "repair_attempts": 0,
+        "latency_ms": 2351.762
+      },
+      "verification_id": "verification_632992cd4b74439889474f94b2f64a52",
+      "verification_simulated": false,
+      "limitations": [
+        "Applied compatible lesson lesson_1f62c80e10714fa1a095b0aad99c4070 v1 from starter pack.",
+        "Controlled SQLite fixture experiments; timings depend on host conditions."
+      ]
+    },
+    {
+      "agent": "Beta",
+      "status": "COMPLETED",
+      "lifecycle_status": "VERIFIED",
+      "memory_usage": {
+        "status": "APPLIED",
+        "retrieved_count": 3,
+        "applied_lesson_id": "lesson_8708502c0418432d83b2df4b2148ef1c",
+        "applied_lesson_version": 1,
+        "starter_pack_id": "starter_pack_agent_beta_ca546d5720503de6",
+        "memory_mode": "LIVE",
+        "is_simulated": false
+      },
+      "model_metadata": {
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "provider_mode": "LIVE",
+        "adapter": "OpenAICompatibleProvider",
+        "prompt_version": "beta-v1.0.0",
+        "temperature": 0.0,
+        "request_ids": [
+          "run_ea30fc15d160498babe6_p1_AgentReasoningResponse",
+          "run_ea30fc15d160498babe6_p2_AgentFinalResponse"
+        ],
+        "total_model_calls": 2,
+        "repair_attempts": 0,
+        "latency_ms": 2692.143
+      },
+      "verification_id": "verification_94e2b7bacfb24393a2576872418cafce",
+      "verification_simulated": false,
+      "limitations": [
+        "Applied compatible lesson lesson_8708502c0418432d83b2df4b2148ef1c v1 from starter pack.",
+        "Controlled SQLite fixture experiments; timings depend on host conditions."
+      ]
+    },
+    {
+      "agent": "Gamma",
+      "status": "COMPLETED",
+      "lifecycle_status": "VERIFIED",
+      "memory_usage": {
+        "status": "NOT_REQUESTED",
+        "retrieved_count": 0,
+        "applied_lesson_id": null,
+        "applied_lesson_version": null,
+        "starter_pack_id": null,
+        "memory_mode": "LIVE",
+        "is_simulated": false
+      },
+      "model_metadata": {
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "provider_mode": "LIVE",
+        "adapter": "OpenAICompatibleProvider",
+        "prompt_version": "gamma-v1.0.0",
+        "temperature": 0.0,
+        "request_ids": [
+          "run_309ded1a655a45548ef1_p1_RunbookReviewResponse"
+        ],
+        "total_model_calls": 1,
+        "repair_attempts": 0,
+        "latency_ms": 1613.705
+      },
+      "verification_id": "verification_9fe9680ca705466a9c76eadd0d5f22fb",
+      "verification_simulated": false,
+      "limitations": [
+        "Gamma's runbook review is advisory only; it cannot assign lifecycle status or override the verifier.",
+        "Controlled SQLite fixture experiments; timings depend on host conditions.",
+        "Index maintenance adds write cost. A low-selectivity or already indexed query may not benefit.",
+        "Reference guidance cannot override the independent SQLite evidence."
+      ]
+    }
+  ],
+  "scope": "Live Groq selective index smoke tests with one-action Alpha/Beta budget. Existing development memory was used. Not an isolated population benchmark.",
+  "local_9b": "Download pending"
+}

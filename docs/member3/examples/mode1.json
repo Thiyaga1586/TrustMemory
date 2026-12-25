@@ -1,0 +1,97 @@
+{
+  "task_context": {
+    "schema_version": "1.0.0",
+    "task_id": "verification_task_ad2fdc4c7dfe4eeba49f58d28d986dfe",
+    "request_id": null,
+    "description": "Independent verification of the registered SQLite fixture.",
+    "fault_type": "SLOW_QUERY",
+    "database_engine": "SQLITE",
+    "database_version": "3.53.1",
+    "workload_profile": "READ_HEAVY",
+    "fixture_id": "fixture_sqlite_orders_v1",
+    "query_template_id": "query_template_orders_lookup",
+    "table_ids": [
+      "orders"
+    ],
+    "row_count_band": "MEDIUM",
+    "constraints": [],
+    "operation_deadline": null,
+    "task_metadata": {},
+    "environment_metadata": {},
+    "created_at": "2026-12-24T17:41:49.518566Z"
+  },
+  "lesson_draft": {
+    "schema_version": "1.0.0",
+    "title": "SQLite registered fixture experiment",
+    "description": "Test a typed remediation on this fixture.",
+    "fault_type": "SLOW_QUERY",
+    "scope": {
+      "database_engine": "SQLITE",
+      "minimum_database_version": null,
+      "maximum_database_version": null,
+      "fault_type": "SLOW_QUERY",
+      "workload_profile": "READ_HEAVY",
+      "query_pattern": "query_template_orders_lookup",
+      "table_size_band": "MEDIUM",
+      "required_conditions": [],
+      "avoid_conditions": []
+    },
+    "preconditions": [],
+    "avoid_when": [],
+    "action": {
+      "action_id": "create_index",
+      "action_version": "1.0",
+      "fixture_id": "fixture_sqlite_orders_v1",
+      "database_engine": "SQLITE",
+      "table_id": "orders",
+      "column_ids": [
+        "customer_id"
+      ],
+      "expected_effects": [
+        "reduce lookup latency for query_template_orders_lookup"
+      ]
+    },
+    "expected_effects": [
+      "p95 lookup latency for query_template_orders_lookup decreases versus baseline",
+      "result set for query_template_orders_lookup is unchanged"
+    ],
+    "claims": [
+      {
+        "claim_id": "performance",
+        "statement": "The action improves the measured objective in the registered fixture.",
+        "claim_type": "PERFORMANCE",
+        "criticality": "CRITICAL",
+        "expected_observation": "objective improves",
+        "required_fixture_conditions": [],
+        "required_evidence_types": [
+          "SANDBOX_RUN"
+        ]
+      },
+      {
+        "claim_id": "correctness",
+        "statement": "The action preserves correct results in the registered fixture.",
+        "claim_type": "CORRECTNESS",
+        "criticality": "CRITICAL",
+        "expected_observation": "result correctness",
+        "required_fixture_conditions": [],
+        "required_evidence_types": [
+          "SANDBOX_RUN"
+        ]
+      }
+    ],
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "run_alpha_001",
+      "source_task_id": "task_slow_query_001",
+      "source_type": "AGENT_RUN",
+      "source_reference": "run_alpha_001: completed simulated diagnosis run",
+      "created_at": "2026-12-24T10:00:02Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "fake",
+      "model_id": "fake-deterministic-v1",
+      "execution_trace_reference": "trace_run_alpha_001"
+    },
+    "reference_evidence": []
+  }
+}

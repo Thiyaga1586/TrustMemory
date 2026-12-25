@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import httpx
+import os
 
 from backend.app.core.config import Settings
 from backend.app.ports.provider_port import ProviderPort
@@ -28,6 +29,13 @@ def build_provider(
             )
         return FakeProvider()
     if settings.llm_provider == "openai_compatible":
+        if os.environ.get("LLM_FALLBACK_ENABLED", "").lower() in ("1", "true", "yes"):
+            from .fallback import LiveFallbackProvider
+            return LiveFallbackProvider(settings.llm_api_key,
+                timeout_seconds=settings.llm_timeout_seconds,
+                max_output_tokens=settings.llm_max_output_tokens, transport=transport,
+                ollama_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
+                ollama_model=os.environ.get("OLLAMA_MODEL", "qwen3.5:9b"))
         kwargs = {}
         if sleep_fn is not None:
             kwargs["sleep_fn"] = sleep_fn

@@ -175,6 +175,7 @@ class AgentRuntime:
             payload["repair_attempt"] = attempt_index
             if attempt_index > 0:
                 payload["repair_instructions"] = REPAIR_INSTRUCTIONS
+                payload["validation_errors"] = errors_text
             state.request_counter += 1
             request_id = safe_identifier(f"{run_id}_p{state.request_counter}_", schema.value[:24])
             try:
@@ -236,6 +237,8 @@ class AgentRuntime:
                         "error_code": exc.code.value,
                         "attempts": min(int(exc.attempts), 5),
                         "reason": "provider_call_failed",
+                        "http_status": exc.http_status,
+                        "diagnostic_reference": (exc.diagnostic_reference or "")[:300] or None,
                     },
                 )
                 last_rejected_trace = event.sequence_number
@@ -248,7 +251,7 @@ class AgentRuntime:
                     code=exc.code,
                     status=status,
                     stage=AgentStage.MODEL_REASONING,
-                    message=f"Provider call failed: {exc.code.value}.",
+                    message=f"Provider call failed: {exc.code.value} (HTTP {exc.http_status}).",
                     retryable=exc.retryable,
                     trace_sequence_number=event.sequence_number,
                 ) from None

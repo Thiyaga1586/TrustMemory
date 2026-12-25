@@ -24,6 +24,7 @@ from dataclasses import dataclass
 
 from fastapi import Request
 
+from backend.app.contracts.base import utc_now
 from backend.app.core.config import Settings
 from backend.app.memory.conflicts import ConflictDetectionService, ConflictRepository, ConflictScanLimits
 from backend.app.memory.db import MemoryDatabase, MemoryDatabaseSettings
@@ -31,9 +32,9 @@ from backend.app.memory.lifecycle import LifecycleService, OutcomeRepository, po
 from backend.app.memory.repositories import AuditRepository, EpisodeRepository, LessonRepository
 from backend.app.memory.repositories._base import Clock
 from backend.app.memory.retrieval import RetrievalService, SearchIndex
+from backend.app.memory.retrieval.embeddings import configured_provider
 from backend.app.memory.retrieval.explorer import LessonExplorer
 from backend.app.memory.trust import TrustPolicy, TrustService
-from backend.app.contracts.base import utc_now
 
 
 @dataclass(frozen=True)
@@ -61,11 +62,12 @@ class MemoryServices:
         policy_version: str | None = None,
         trust_policy: TrustPolicy | None = None,
         scan_limits: ConflictScanLimits | None = None,
-    ) -> "MemoryServices":
+        strict_eligibility: bool = False,
+    ) -> MemoryServices:
         if initialize:
             db.initialize()
         lessons = LessonRepository(db, clock=clock)
-        outcomes = OutcomeRepository(db, clock=clock)
+        outcomes = OutcomeRepository(db, clock=clock, review_on_failure=strict_eligibility)
         trust = TrustService(db, policy=trust_policy, clock=clock, lessons=lessons, outcomes=outcomes)
         conflicts = ConflictRepository(db, clock=clock)
         return cls(
@@ -77,7 +79,15 @@ class MemoryServices:
                 db, policy_version=policy_version or policy_version_from_env(), clock=clock, lessons=lessons
             ),
             outcomes=outcomes,
-            retrieval=RetrievalService(db, clock=clock, lessons=lessons, trust=trust),
+            retrieval=RetrievalService(
+                db,
+                clock=clock,
+                lessons=lessons,
+                trust=trust,
+                embedding_provider=configured_provider(),
+                strict_eligibility=strict_eligibility,
+                policy_version=policy_version or policy_version_from_env(),
+            ),
             trust=trust,
             conflicts=conflicts,
             detector=ConflictDetectionService(
@@ -88,18 +98,22 @@ class MemoryServices:
         )
 
     @classmethod
-    def from_env(cls, settings: Settings | None = None) -> "MemoryServices":
+    def from_env(cls, settings: Settings | None = None) -> MemoryServices:
         """Database and scan limits from the environment; verification policy from ``settings``."""
         return cls.from_database(
             MemoryDatabase(MemoryDatabaseSettings.from_env()),
             policy_version=settings.verification_policy_version if settings is not None else None,
             scan_limits=ConflictScanLimits.from_env(),
+            strict_eligibility=settings is not None and settings.dependency_mode == "live",
         )
 
     def lifecycle_for(self, *, policy_version: str, accept_simulated_reports: bool) -> LifecycleService:
         """``self.lifecycle`` when it already applies these policies, else an equivalent service that does."""
         current = self.lifecycle
-        if current.policy_version == policy_version and current.accept_simulated_reports == accept_simulated_reports:
+        if (
+            current.policy_version == policy_version
+            and current.accept_simulated_reports == accept_simulated_reports
+        ):
             return current
         return LifecycleService(
             self.db,

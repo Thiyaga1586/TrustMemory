@@ -2,10 +2,10 @@
 // A separate page, like the Knowledge Explorer, so Member 1's console is left unchanged.
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ConflictReview } from "./ConflictReview";
 import "../../../styles.css";
 import "../explorer.css";
 import "./conflicts.css";
+import { ConflictReview } from "./ConflictReview";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

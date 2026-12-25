@@ -23,5 +23,5 @@ class Provenance(VersionedModel):
     created_at: Timestamp = Field(default_factory=utc_now)
     prompt_version: Identifier
     provider: Identifier
-    model_id: Identifier
+    model_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/\-]{0,127}$")
     execution_trace_reference: Identifier

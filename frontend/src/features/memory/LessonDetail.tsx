@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import {request} from "../../api/client";
 import { Badge, StatusBadge } from "../../components/shared/Badge";
 import { JsonBlock } from "../../components/shared/JsonBlock";
 import { Timeline } from "../../components/shared/Timeline";
@@ -35,6 +36,9 @@ export function LessonDetail({
   onSelectVersion: (version: number | null) => void;
   onClose: () => void;
 }) {
+  const [recheck,setRecheck]=useState(false);
+  const [message,setMessage]=useState('');
+  const [evidence,setEvidence]=useState<unknown>(null);
   const lesson = useRemote<LessonView>((signal) => api.lesson(lessonId, version, signal), [api, lessonId, version]);
 
   if (lesson.loading && !lesson.data) {
@@ -104,6 +108,10 @@ export function LessonDetail({
           </div>
         ) : null}
         <p>{draft.description}</p>
+        <div className="button-row">{record.lifecycle_status==='VERIFIED'&& !viewingOldVersion && <a className="pill-primary" href={`/?page=agents&fixture=${encodeURIComponent(String(draft.action.fixture_id))}`}>Try a related task with Beta ↗</a>}
+        <button className="btn" disabled={recheck || viewingOldVersion} onClick={async()=>{setRecheck(true);setMessage('');try{await request('/verification/reverify',{method:'POST',body:JSON.stringify({lesson_id:record.lesson_id,version:record.version,idempotency_key:`ui_${crypto.randomUUID()}`})});setMessage('Re-verification completed.');lesson.reload()}catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setRecheck(false)}}}>{recheck?'Testing…':'Re-verify'}</button>
+        {record.verification_id&&<button className="btn" onClick={async()=>{try{setEvidence(await request(`/verification/${encodeURIComponent(record.verification_id!)}/evidence`))}catch(e){setMessage(e instanceof Error?e.message:String(e))}}}>View evidence</button>}</div>
+        {message&&<p role="status">{message}</p>}{evidence!==null&&<JsonBlock value={evidence} summary="Independent verification evidence" open/>}
         <div className="kv-grid">
           <div className="kv">
             <span>Created</span>

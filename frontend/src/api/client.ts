@@ -9,6 +9,7 @@ import type {
 } from "./types";
 
 const API_BASE = "/api/v1";
+function authHeader(): Record<string,string> { try { const key = sessionStorage.getItem("trustmemory.memory.apiKey"); return key ? {Authorization: `Bearer ${key}`} : {}; } catch {return {};}}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -26,13 +27,14 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
       headers: {
         Accept: "application/json",
+        ...authHeader(),
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
         ...(init?.headers ?? {}),
       },

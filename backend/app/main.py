@@ -20,10 +20,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import Field
+from pydantic import Field, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.api.routes import agents, modes, tasks
+from backend.app.api.routes import agents, modes, tasks, verification, evaluation, demo
 from backend.app.memory.api import router as memory_router
 from backend.app.contracts.base import StrictModel
 from backend.app.contracts.enums import ProviderMode
@@ -141,7 +141,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         logger.error(
             "unhandled_exception",
-            extra={"extra_fields": {"exception_type": type(exc).__name__}},
+            extra={"extra_fields": {"exception_type": type(exc).__name__, "validation_fields": ([{"field": ".".join(map(str, e["loc"])), "type": e["type"]} for e in exc.errors()[:8]] if isinstance(exc, ValidationError) else [])}},
         )
         return _error_json(
             request,
@@ -149,6 +149,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             code=ErrorCode.INTERNAL_ERROR,
             message="Unexpected internal server error.",
             stage="INTERNAL",
+            details={"validation_fields": [{"field": ".".join(map(str, e["loc"])), "type": e["type"]} for e in exc.errors()[:8]]} if isinstance(exc, ValidationError) and request.app.state.settings.app_env == "development" else None,
         )
 
 
@@ -161,7 +162,18 @@ def create_app(
     """Create the FastAPI application with a fully wired dependency container."""
     settings = settings or get_settings()
     if container is None:
-        container = build_container(settings)
+        if settings.dependency_mode == "live":
+            from backend.app.adapters.memory.live_memory_client import LiveMemoryAdapter
+            from backend.app.memory.api.services import MemoryServices
+            from backend.app.verification.service import RealVerifier
+
+            services = MemoryServices.from_env(settings)
+            container = build_container(
+                settings, memory=LiveMemoryAdapter(services),
+                verifier=RealVerifier(policy_version=settings.verification_policy_version),
+            )
+        else:
+            container = build_container(settings)
     if configure_logs:
         configure_logging(settings.log_level)
 
@@ -175,6 +187,10 @@ def create_app(
     )
     app.state.settings = settings
     app.state.container = container
+    if settings.dependency_mode == "live":
+        from backend.app.adapters.memory.live_memory_client import LiveMemoryAdapter
+        if isinstance(container.memory, LiveMemoryAdapter):
+            app.state.memory_services = container.memory.services
 
     app.add_middleware(
         CORSMiddleware,
@@ -202,7 +218,7 @@ def create_app(
             except Exception as exc:  # last-resort envelope; handlers normally cover this
                 logger.error(
                     "unhandled_exception",
-                    extra={"extra_fields": {"exception_type": type(exc).__name__}},
+                    extra={"extra_fields": {"exception_type": type(exc).__name__, "validation_fields": ([{"field": ".".join(map(str, e["loc"])), "type": e["type"]} for e in exc.errors()[:8]] if isinstance(exc, ValidationError) else [])}},
                 )
                 response = _error_json(
                     request,
@@ -210,6 +226,7 @@ def create_app(
                     code=ErrorCode.INTERNAL_ERROR,
                     message="Unexpected internal server error.",
                     stage="INTERNAL",
+                    details={"validation_fields": [{"field": ".".join(map(str, e["loc"])), "type": e["type"]} for e in exc.errors()[:8]]} if isinstance(exc, ValidationError) and settings.app_env == "development" else None,
                 )
                 status_code = response.status_code
             response.headers["X-Correlation-ID"] = correlation_id
@@ -232,6 +249,9 @@ def create_app(
     app.include_router(agents.router, prefix="/api/v1")
     app.include_router(tasks.router, prefix="/api/v1")
     app.include_router(modes.router, prefix="/api/v1")
+    app.include_router(verification.router)
+    app.include_router(demo.router)
+    app.include_router(evaluation.router, prefix="/api/v1")
     app.include_router(memory_router, prefix="/api/v1")  # Member 2 collective memory
 
     def _health() -> HealthResponse:

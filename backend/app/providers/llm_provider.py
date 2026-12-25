@@ -26,8 +26,10 @@ from .exceptions import (
     ProviderRateLimitedCallError,
     ProviderTimeoutCallError,
     ProviderUnavailableCallError,
+    ProviderGenerationCallError,
 )
 from .prompts import JSON_OUTPUT_CONTRACT
+from .response_models import RESPONSE_MODEL_BY_SCHEMA
 
 PROVIDER_NAME = "openai_compatible"
 ADAPTER_NAME = "OpenAICompatibleProvider"
@@ -147,7 +149,10 @@ class OpenAICompatibleProvider:
             "messages": [
                 {
                     "role": "system",
-                    "content": request.system_prompt + "\n\n" + JSON_OUTPUT_CONTRACT[request.expected_schema],
+                    "content": request.system_prompt + "\n\n" + JSON_OUTPUT_CONTRACT[request.expected_schema]
+                    + ("" if self._model_id in {"openai/gpt-oss-120b", "openai/gpt-oss-20b"} else
+                       "\nThe complete response JSON Schema follows. All nested fields must conform.\n"
+                       + json.dumps(RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema())),
                 },
                 {"role": "user", "content": json.dumps(request.user_payload, ensure_ascii=True)},
             ],
@@ -156,6 +161,19 @@ class OpenAICompatibleProvider:
             "response_format": {"type": "json_object"},
             "stream": False,
         }
+        if self._model_id in {"openai/gpt-oss-120b", "openai/gpt-oss-20b"}:
+            body["reasoning_effort"] = "low"
+            body["include_reasoning"] = False
+            if request.expected_schema is StructuredOutputSchema.EXTRACTION_RESPONSE:
+                body["max_tokens"] = max(self._max_output_tokens, 2400)
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": request.expected_schema.value,
+                    "strict": False,
+                    "schema": RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema(),
+                },
+            }
         max_attempts = max(0, min(request.max_retries, self._max_retries)) + 1
         timeout = min(request.timeout_seconds, self._timeout_seconds)
         last_error: ProviderCallError | None = None
@@ -184,6 +202,17 @@ class OpenAICompatibleProvider:
                     )
                 else:
                     status = response.status_code
+                    if status == 400:
+                        try:
+                            error = response.json().get("error", {})
+                        except (ValueError, AttributeError):
+                            error = {}
+                        if isinstance(error, dict) and error.get("code") == "json_validate_failed":
+                            raise ProviderGenerationCallError(
+                                "Provider could not generate schema-valid JSON.",
+                                request_id=request.request_id, provider=PROVIDER_NAME,
+                                model_id=self._model_id, attempts=attempt, http_status=400,
+                            )
                     if status == 200:
                         return self._parse_success(request, response, attempt, started)
                     if status in (401, 403):

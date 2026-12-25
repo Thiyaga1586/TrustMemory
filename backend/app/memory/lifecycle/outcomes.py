@@ -10,11 +10,13 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from backend.app.contracts.enums import ProviderMode
+from backend.app.contracts.base import utc_now
+from backend.app.contracts.enums import LessonLifecycleStatus, OutcomeType, ProviderMode
 from backend.app.contracts.retrieval import OutcomeFeedback, OutcomeReceipt
 from backend.app.memory.db import (
     MemoryConflictError,
     MemoryCorruptionError,
+    MemoryDatabase,
     MemoryNotFoundError,
     MemoryValidationError,
     from_db_timestamp,
@@ -25,6 +27,7 @@ from backend.app.memory.enums import AuditEntityType, AuditEventType
 from backend.app.memory.repositories import append_audit_event
 from backend.app.memory.repositories._base import (
     DEFAULT_ACTOR,
+    Clock,
     Page,
     RepositoryBase,
     load_model,
@@ -53,6 +56,10 @@ def _receipt(feedback_id: str, recorded_at: datetime) -> OutcomeReceipt:
 class OutcomeRepository(RepositoryBase):
     """Persist and read ``OutcomeFeedback`` for specific lesson versions."""
 
+    def __init__(self, db: MemoryDatabase, *, clock: Clock = utc_now, review_on_failure: bool = False):
+        super().__init__(db, clock=clock)
+        self._review_on_failure = review_on_failure
+
     def record_outcome(
         self,
         feedback: OutcomeFeedback,
@@ -72,10 +79,13 @@ class OutcomeRepository(RepositoryBase):
                 if existing["record_json"] != canonical:
                     raise MemoryConflictError("feedback_id was already recorded with different content.")
                 return _receipt(feedback.feedback_id, from_db_timestamp(existing["recorded_at"]))
-            if c.execute(
-                "SELECT 1 FROM lesson_versions WHERE lesson_id = ? AND version = ?",
-                (feedback.lesson_id, feedback.lesson_version),
-            ).fetchone() is None:
+            if (
+                c.execute(
+                    "SELECT 1 FROM lesson_versions WHERE lesson_id = ? AND version = ?",
+                    (feedback.lesson_id, feedback.lesson_version),
+                ).fetchone()
+                is None
+            ):
                 raise MemoryNotFoundError("Outcome feedback references a lesson version unknown to memory.")
             c.execute(
                 """
@@ -110,9 +120,34 @@ class OutcomeRepository(RepositoryBase):
                 actor=DEFAULT_ACTOR,
                 occurred_at=now,
                 reason="downstream outcome feedback recorded (agent-reported, not verification)",
-                details={"outcome": feedback.outcome.value, "agent_id": feedback.agent_id, "run_id": feedback.run_id},
+                details={
+                    "outcome": feedback.outcome.value,
+                    "agent_id": feedback.agent_id,
+                    "run_id": feedback.run_id,
+                },
                 correlation_id=correlation_id,
             )
+            if self._review_on_failure and feedback.outcome is OutcomeType.FAILURE:
+                from backend.app.memory.lifecycle.service import LifecycleService
+                from backend.app.memory.repositories.lessons import LessonRepository
+
+                lessons = LessonRepository(self._db, clock=self._clock)
+                lesson = lessons.get_lesson(feedback.lesson_id, conn=c)
+                if (
+                    lesson.version == feedback.lesson_version
+                    and lesson.draft.scope == feedback.scope
+                    and lesson.lifecycle_status
+                    in (LessonLifecycleStatus.VERIFIED, LessonLifecycleStatus.CONDITIONAL)
+                ):
+                    LifecycleService(self._db, clock=self._clock, lessons=lessons).transition_status(
+                        lesson.lesson_id,
+                        lesson.version,
+                        LessonLifecycleStatus.NEEDS_REVIEW,
+                        reason="Measured downstream failure triggered independent re-verification requirement",
+                        expected_status=lesson.lifecycle_status,
+                        correlation_id=correlation_id,
+                        conn=c,
+                    )
         return _receipt(feedback.feedback_id, now)
 
     def get_outcome(self, feedback_id: str, *, conn: sqlite3.Connection | None = None) -> OutcomeFeedback:

@@ -2,9 +2,9 @@
 // A separate page, so Member 1's console (index.html / App.tsx) is left unchanged.
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { KnowledgeExplorer } from "./KnowledgeExplorer";
 import "../../styles.css";
 import "./explorer.css";
+import { KnowledgeExplorer } from "./KnowledgeExplorer";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

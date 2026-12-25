@@ -28,7 +28,7 @@ export function ApiKeyPanel({
         {apiKey ? (
           <Badge tone="success">API key set for this tab</Badge>
         ) : (
-          <Badge tone="neutral">No API key (backend auth disabled)</Badge>
+          <Badge tone="neutral">No API key set</Badge>
         )}
         <button type="button" className="btn btn-small" onClick={() => setOpen(true)}>
           Change key

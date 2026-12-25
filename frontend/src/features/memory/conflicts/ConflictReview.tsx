@@ -27,6 +27,7 @@ const DEFAULT_FILTERS: Filters = { status: "OPEN", conflictType: "", severity: "
 export function ConflictReview() {
   const [apiKey, setApiKey] = useState(() => apiKeyStore.get());
   const api = useMemo(() => memoryApi(apiKey), [apiKey]);
+  const [search,setSearch]=useState('');
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [offset, setOffset] = useState(0);
   const [listVersion, setListVersion] = useState(0);
@@ -101,6 +102,7 @@ export function ConflictReview() {
       />
 
       <section className="card" aria-label="Filter conflicts">
+        <label>Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Conflict or description"/></label>
         <div className="controls-row">
           <label>
             Status
@@ -197,7 +199,7 @@ export function ConflictReview() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.data.conflicts.map((conflict) => {
+                  {list.data.conflicts.filter(c=>!search||`${c.description} ${c.conflict_type} ${c.conflict_id}`.toLowerCase().includes(search.toLowerCase())).map((conflict) => {
                     const active = conflict.conflict_id === selected;
                     return (
                       <tr key={conflict.conflict_id} className={active ? "explorer-row-active" : undefined}>

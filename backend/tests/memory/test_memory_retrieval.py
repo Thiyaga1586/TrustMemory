@@ -106,7 +106,9 @@ class Memory:
         self.lifecycle = lifecycle
         self.n = 0
 
-    def publish(self, draft: LessonDraft, status: S = S.VERIFIED, tier: MemoryTier = MemoryTier.SHARED) -> LessonRecord:
+    def publish(
+        self, draft: LessonDraft, status: S = S.VERIFIED, tier: MemoryTier = MemoryTier.SHARED
+    ) -> LessonRecord:
         self.n += 1
         record = self.lessons.publish_candidate(draft, f"idem_{self.n:04d}", memory_tier=tier).record
         return self.set_status(record, status)
@@ -158,7 +160,16 @@ def test_match_expression_quotes_every_term() -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ['"unbalanced', "orders AND", "NEAR(orders customer)", "title:orders", "orders*", "^orders", "(", "'; DROP TABLE lessons; --"],
+    [
+        '"unbalanced',
+        "orders AND",
+        "NEAR(orders customer)",
+        "title:orders",
+        "orders*",
+        "^orders",
+        "(",
+        "'; DROP TABLE lessons; --",
+    ],
 )
 def test_fts_syntax_in_query_text_is_neutralised(
     memory: Memory, retrieval: RetrievalService, query: RetrievalQuery, lesson_draft: LessonDraft, text: str
@@ -176,14 +187,24 @@ def test_publish_indexes_lesson_in_same_transaction(
 ) -> None:
     record = memory.publish(lesson_draft, S.CANDIDATE)
     with memory_db.connection() as c:
-        rows = c.execute("SELECT lesson_id, version, title, claims, guidance, tags FROM lesson_search").fetchall()
+        rows = c.execute(
+            "SELECT lesson_id, version, title, claims, guidance, tags FROM lesson_search"
+        ).fetchall()
         assert search_index_status(c).in_sync
     assert len(rows) == 1
     row = rows[0]
     assert (row["lesson_id"], row["version"], row["title"]) == (record.lesson_id, 1, lesson_draft.title)
     assert "B-tree index on orders(customer_id)" in row["claims"]
     assert "no existing index covers orders(customer_id)" in row["guidance"]
-    for tag in ("SLOW_QUERY", "POSTGRESQL", "READ_HEAVY", "LARGE", "create_index", "fixture_pg_orders_v1", "customer_id"):
+    for tag in (
+        "SLOW_QUERY",
+        "POSTGRESQL",
+        "READ_HEAVY",
+        "LARGE",
+        "create_index",
+        "fixture_pg_orders_v1",
+        "customer_id",
+    ):
         assert tag in row["tags"]
 
 
@@ -237,7 +258,10 @@ def test_update_and_delete_triggers_keep_index_in_sync(
             (record.lesson_id,),
         )
         assert c.execute("SELECT title FROM lesson_search").fetchone()[0] == "Renamed platypus lesson"
-        assert c.execute("SELECT count(*) FROM lesson_search WHERE lesson_search MATCH 'platypus'").fetchone()[0] == 1
+        assert (
+            c.execute("SELECT count(*) FROM lesson_search WHERE lesson_search MATCH 'platypus'").fetchone()[0]
+            == 1
+        )
         with transaction(c):
             c.execute("PRAGMA defer_foreign_keys = ON")
             c.execute("DELETE FROM lessons WHERE lesson_id = ?", (record.lesson_id,))
@@ -256,7 +280,9 @@ def test_status_changes_need_no_reindex(
     assert response.excluded_reasons == [f"{record.lesson_id} v1: lifecycle QUARANTINED is not eligible"]
 
 
-def test_rebuild_and_integrity_check(memory_db: MemoryDatabase, memory: Memory, lesson_draft: LessonDraft) -> None:
+def test_rebuild_and_integrity_check(
+    memory_db: MemoryDatabase, memory: Memory, lesson_draft: LessonDraft
+) -> None:
     memory.publish(lesson_draft, S.CANDIDATE)
     memory.publish(vacuum_draft(lesson_draft), S.CANDIDATE)
     index = SearchIndex(memory_db)
@@ -318,7 +344,9 @@ def test_title_matches_weigh_more_than_description_matches(
 ) -> None:
     assert COLUMN_WEIGHTS["title"] > COLUMN_WEIGHTS["description"]
     in_desc = memory.publish(
-        variant(lesson_draft, title="Lesson alpha", description=lesson_draft.description + " Mentions okapi once.")
+        variant(
+            lesson_draft, title="Lesson alpha", description=lesson_draft.description + " Mentions okapi once."
+        )
     )
     in_title = memory.publish(variant(lesson_draft, title="Lesson okapi"))
     response = retrieval.retrieve_lessons(q(query, query_text="okapi"))
@@ -328,7 +356,9 @@ def test_title_matches_weigh_more_than_description_matches(
 def test_avoid_when_text_is_not_indexed(
     memory: Memory, retrieval: RetrievalService, query: RetrievalQuery, lesson_draft: LessonDraft
 ) -> None:
-    memory.publish(variant(lesson_draft, avoid_when=[*lesson_draft.avoid_when, "a flamingo replica lags behind"]))
+    memory.publish(
+        variant(lesson_draft, avoid_when=[*lesson_draft.avoid_when, "a flamingo replica lags behind"])
+    )
     result = retrieval.retrieve_lessons(q(query, query_text="flamingo")).results[0]
     assert result.relevance_components.semantic_similarity == 0.0
     assert any("No query term matched" in item for item in result.limitations)
@@ -426,7 +456,9 @@ def test_ineligible_lifecycle_statuses_are_excluded_before_ranking(
         response = retrieval.retrieve_lessons(q(query, include_conditional=include_conditional))
         assert response.results == []
         assert response.excluded_count == 2
-        assert f"{excluded.lesson_id} v1: lifecycle {status.value} is not eligible" in response.excluded_reasons
+        assert (
+            f"{excluded.lesson_id} v1: lifecycle {status.value} is not eligible" in response.excluded_reasons
+        )
         assert all("lifecycle" in reason for reason in response.excluded_reasons)
 
 
@@ -495,7 +527,9 @@ def test_top_k_limits_results_but_not_counts(
     assert len(retrieval.retrieve_lessons(q(query, top_k=10)).results) == 5
 
 
-def test_empty_memory_returns_valid_empty_response(retrieval: RetrievalService, query: RetrievalQuery) -> None:
+def test_empty_memory_returns_valid_empty_response(
+    retrieval: RetrievalService, query: RetrievalQuery
+) -> None:
     response = retrieval.retrieve_lessons(query)
     assert response.results == []
     assert (response.total_considered, response.excluded_count, response.excluded_reasons) == (0, 0, [])
@@ -546,7 +580,11 @@ def test_retrieve_rejects_non_contract_input(retrieval: RetrievalService) -> Non
 
 
 def test_retrieval_does_not_write(
-    memory_db: MemoryDatabase, memory: Memory, retrieval: RetrievalService, query: RetrievalQuery, lesson_draft: LessonDraft
+    memory_db: MemoryDatabase,
+    memory: Memory,
+    retrieval: RetrievalService,
+    query: RetrievalQuery,
+    lesson_draft: LessonDraft,
 ) -> None:
     memory.publish(lesson_draft)
     with memory_db.connection() as c:
@@ -558,7 +596,11 @@ def test_retrieval_does_not_write(
 
 
 def test_retrieval_can_join_caller_connection(
-    memory_db: MemoryDatabase, memory: Memory, retrieval: RetrievalService, query: RetrievalQuery, lesson_draft: LessonDraft
+    memory_db: MemoryDatabase,
+    memory: Memory,
+    retrieval: RetrievalService,
+    query: RetrievalQuery,
+    lesson_draft: LessonDraft,
 ) -> None:
     record = memory.publish(lesson_draft)
     with memory_db.connection() as c:
@@ -611,7 +653,9 @@ def test_starter_pack_excludes_conditional_by_default(
     assert any("VERIFIED or CONDITIONAL" in note for note in pack.onboarding_notes)
 
 
-def test_empty_starter_pack_is_valid_and_explains_itself(retrieval: RetrievalService, task: TaskContext) -> None:
+def test_empty_starter_pack_is_valid_and_explains_itself(
+    retrieval: RetrievalService, task: TaskContext
+) -> None:
     pack = retrieval.build_starter_pack("agent_beta", task)
     assert pack.lessons == [] and pack.excluded_lessons == []
     assert any("No compatible verified lesson" in note for note in pack.onboarding_notes)
@@ -647,7 +691,9 @@ def test_starter_pack_excluded_lessons_are_capped(
 
 
 @pytest.mark.parametrize("agent_id", ["", "bad agent id", "x" * 129])
-def test_starter_pack_rejects_invalid_agent_id(retrieval: RetrievalService, task: TaskContext, agent_id: str) -> None:
+def test_starter_pack_rejects_invalid_agent_id(
+    retrieval: RetrievalService, task: TaskContext, agent_id: str
+) -> None:
     with pytest.raises(MemoryValidationError):
         retrieval.build_starter_pack(agent_id, task)
 
@@ -655,7 +701,6 @@ def test_starter_pack_rejects_invalid_agent_id(retrieval: RetrievalService, task
 def test_starter_pack_rejects_non_task(retrieval: RetrievalService) -> None:
     with pytest.raises(MemoryValidationError):
         retrieval.build_starter_pack("agent_beta", {"task_id": "x"})  # type: ignore[arg-type]
-
 
 
 # ------------------------------------------------------- trust & freshness limitations
@@ -692,14 +737,20 @@ def test_every_result_carries_a_trust_and_freshness_summary_first(
     memory.publish(lesson_draft)
     result = retrieval.retrieve_lessons(query).results[0]
     summary = result.limitations[0]
-    assert summary.startswith("Trust MEDIUM (effective score ")  # simulated (FAKE) verification caps at MEDIUM
+    assert summary.startswith(
+        "Trust MEDIUM (effective score "
+    )  # simulated (FAKE) verification caps at MEDIUM
     assert "trust-policy-2026.1" in summary
     assert "freshness FRESH (0 days since newest verification evidence)" in summary
     assert _warnings(result.limitations) == []
 
 
 def test_low_trust_is_warned(
-    memory_db: MemoryDatabase, memory: Memory, lesson_repo: LessonRepository, query: RetrievalQuery, lesson_draft: LessonDraft
+    memory_db: MemoryDatabase,
+    memory: Memory,
+    lesson_repo: LessonRepository,
+    query: RetrievalQuery,
+    lesson_draft: LessonDraft,
 ) -> None:
     memory.publish(lesson_draft)
     strict = TrustPolicy(high_threshold=0.95, medium_threshold=0.9, low_threshold=0.25)
@@ -712,7 +763,11 @@ def test_low_trust_is_warned(
 
 
 def test_untrusted_is_warned(
-    memory_db: MemoryDatabase, memory: Memory, lesson_repo: LessonRepository, query: RetrievalQuery, lesson_draft: LessonDraft
+    memory_db: MemoryDatabase,
+    memory: Memory,
+    lesson_repo: LessonRepository,
+    query: RetrievalQuery,
+    lesson_draft: LessonDraft,
 ) -> None:
     memory.publish(lesson_draft)
     harsh = TrustPolicy(high_threshold=0.99, medium_threshold=0.98, low_threshold=0.97)
@@ -722,7 +777,11 @@ def test_untrusted_is_warned(
 
 
 def test_medium_and_high_trust_are_not_warned(
-    memory_db: MemoryDatabase, memory: Memory, lesson_repo: LessonRepository, query: RetrievalQuery, lesson_draft: LessonDraft
+    memory_db: MemoryDatabase,
+    memory: Memory,
+    lesson_repo: LessonRepository,
+    query: RetrievalQuery,
+    lesson_draft: LessonDraft,
 ) -> None:
     candidate = memory.publish(lesson_draft, S.CANDIDATE)
     memory.set_status(candidate, S.VERIFIED, live=True)
@@ -753,17 +812,25 @@ def test_aging_and_stale_evidence_is_warned(
     result = _service(memory_db, lesson_repo, days_later=days).retrieve_lessons(query).results[0]
     warnings = _warnings(result.limitations)
     assert len(warnings) == 1
-    assert warnings[0].startswith(f"WARNING: {level} evidence - newest verification evidence is {days} days old")
+    assert warnings[0].startswith(
+        f"WARNING: {level} evidence - newest verification evidence is {days} days old"
+    )
     assert warnings[0].endswith(phrase)
     assert f"freshness {level} ({days} days" in result.limitations[1]
 
 
 def test_low_trust_and_stale_warnings_both_appear_before_summary(
-    memory_db: MemoryDatabase, memory: Memory, lesson_repo: LessonRepository, query: RetrievalQuery, lesson_draft: LessonDraft
+    memory_db: MemoryDatabase,
+    memory: Memory,
+    lesson_repo: LessonRepository,
+    query: RetrievalQuery,
+    lesson_draft: LessonDraft,
 ) -> None:
     memory.publish(lesson_draft)
     strict = TrustPolicy(high_threshold=0.95, medium_threshold=0.9, low_threshold=0.25)
-    result = _service(memory_db, lesson_repo, days_later=365, policy=strict).retrieve_lessons(query).results[0]
+    result = (
+        _service(memory_db, lesson_repo, days_later=365, policy=strict).retrieve_lessons(query).results[0]
+    )
     assert result.limitations[0].startswith("WARNING: LOW trust")
     assert result.limitations[1].startswith("WARNING: STALE evidence")
     assert result.limitations[2].startswith("Trust LOW")
@@ -816,7 +883,9 @@ def test_trust_does_not_change_ranking_eligibility_or_starter_packs(
         normal = retrieval.retrieve_lessons(q(query, top_k=10, include_conditional=include_conditional))
         warned = harsh.retrieve_lessons(q(query, top_k=10, include_conditional=include_conditional))
         assert ids(warned) == ids(normal)
-        assert [r.relevance_components for r in warned.results] == [r.relevance_components for r in normal.results]
+        assert [r.relevance_components for r in warned.results] == [
+            r.relevance_components for r in normal.results
+        ]
         assert [r.lesson for r in warned.results] == [r.lesson for r in normal.results]
         assert (warned.total_considered, warned.excluded_count, warned.excluded_reasons) == (
             normal.total_considered,
@@ -848,7 +917,14 @@ def test_trust_aware_retrieval_is_read_only(
     OutcomeRepository(memory_db).record_outcome(
         outcome_feedback.model_copy(update={"lesson_id": record.lesson_id, "lesson_version": record.version})
     )
-    tables = ("lessons", "lesson_versions", "verification_references", "outcomes", "audit_events", "lesson_search")
+    tables = (
+        "lessons",
+        "lesson_versions",
+        "verification_references",
+        "outcomes",
+        "audit_events",
+        "lesson_search",
+    )
     with memory_db.connection() as c:
         before = {t: c.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
         changes = c.total_changes
@@ -862,3 +938,89 @@ def test_trust_aware_retrieval_is_read_only(
 
 def test_trust_limitations_helper_handles_missing_assessment() -> None:
     assert trust_limitations(None) == []
+
+
+def test_live_retrieval_strict_current_version_expiry_and_feedback(
+    memory_db, memory, lesson_repo, query, lesson_draft, clock, outcome_feedback
+):
+    from datetime import timedelta
+    from backend.app.memory.lifecycle.outcomes import OutcomeRepository
+    from backend.app.contracts.enums import OutcomeType
+
+    record = memory.set_status(memory.publish(lesson_draft, S.CANDIDATE), S.VERIFIED, live=True)
+    service = RetrievalService(memory_db, clock=clock, strict_eligibility=True)
+    assert ids(service.retrieve_lessons(query)) == [record.lesson_id]
+    expired = RetrievalService(
+        memory_db, clock=lambda: clock() + timedelta(days=100), strict_eligibility=True
+    )
+    assert not expired.retrieve_lessons(query).results
+    feedback = outcome_feedback.model_copy(
+        update={
+            "lesson_id": record.lesson_id,
+            "lesson_version": record.version,
+            "outcome": OutcomeType.FAILURE,
+            "scope": record.draft.scope,
+        }
+    )
+    OutcomeRepository(
+        memory_db, clock=lambda: clock() + timedelta(seconds=1), review_on_failure=True
+    ).record_outcome(feedback)
+    assert lesson_repo.get_lesson(record.lesson_id).lifecycle_status is S.NEEDS_REVIEW
+    assert not service.retrieve_lessons(query).results
+    lesson_repo.create_version(
+        record.lesson_id,
+        variant(lesson_draft, title="Revised lesson"),
+        idempotency_key="new_version",
+        expected_current_version=record.version,
+    )
+    assert not service.retrieve_lessons(query).results
+
+
+def test_hybrid_embeddings_cache_and_fallback(memory_db, memory, query, lesson_draft, clock):
+    from pathlib import Path
+    from backend.app.memory.retrieval.embeddings import DomainEmbeddingProvider
+
+    memory.publish(lesson_draft)
+    service = RetrievalService(memory_db, clock=clock, embedding_provider=DomainEmbeddingProvider())
+    result = service.retrieve_lessons(q(query, query_text="accelerate customer search")).results[0]
+    assert any("Hybrid trustmemory-domain-concepts" in note for note in result.limitations)
+    assert Path(memory_db.path + ".embeddings.sqlite3").exists()
+
+    class Unavailable:
+        model_id = "unavailable"
+
+        def embed(self, texts):
+            raise RuntimeError("model missing")
+
+    fallback = RetrievalService(memory_db, clock=clock, embedding_provider=Unavailable())
+    assert any("lexical fallback" in note for note in fallback.retrieve_lessons(query).results[0].limitations)
+
+
+def test_labelled_retrieval_policy_comparison(memory_db, memory, query, lesson_draft, clock, capsys):
+    from backend.app.memory.retrieval.embeddings import DomainEmbeddingProvider
+
+    index = memory.publish(lesson_draft)
+    stats = memory.publish(vacuum_draft(lesson_draft))
+    memory.publish(
+        variant(lesson_draft, title="Accelerate customer search", **{"scope.workload_profile": "WRITE_HEAVY"})
+    )
+    # Labels chosen from the two lesson descriptions, not any measured ranking.
+    holdout = [
+        ("accelerate selective lookup", index.lesson_id),
+        ("customer search performance", index.lesson_id),
+        ("dead tuple ratio", stats.lesson_id),
+        ("autovacuum tuning", stats.lesson_id),
+    ]
+    scores = {}
+    for mode in ("lexical", "semantic", "hybrid"):
+        service = RetrievalService(
+            memory_db, clock=clock, embedding_provider=DomainEmbeddingProvider(), ranking_mode=mode
+        )
+        hits = 0
+        for text, expected in holdout:
+            result = service.retrieve_lessons(q(query, query_text=text, top_k=1))
+            hits += result.results[0].lesson.lesson_id == expected
+            assert result.excluded_count == 1
+        scores[mode] = hits
+    print("Holdout Hit@1:", scores)
+    assert scores["hybrid"] >= 3
