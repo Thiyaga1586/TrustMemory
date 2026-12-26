@@ -26,7 +26,7 @@ try{
  await page.getByRole('button',{name:'Skip tour',exact:true}).click();
  assert.equal(await page.getByRole('dialog').count(),0);
  await page.getByRole('button',{name:'Start interface tour'}).click();
- await page.getByRole('heading',{name:'A clear place to start',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Choose how to begin',exact:true}).waitFor();
  await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
  for(const example of ['Slow query','Stale statistics','Temporary lock','Repeated reads']){
   for(const mode of ['Test a lesson','Solve & verify','Check a runbook']){

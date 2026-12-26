@@ -31,7 +31,8 @@ try{
   assert.equal(await page.getByRole('dialog').count(),0);
   await page.reload();assert.equal(await page.getByRole('dialog').count(),0);
   await page.getByRole('button',{name:'Start interface tour'}).click();
-  await page.getByRole('heading',{name:names[0],exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Measure the team’s results',exact:true}).waitFor();
+  assert.ok(page.url().includes('page=evaluation'));
   await page.getByRole('button',{name:'Skip tour',exact:true}).click();
   await page.reload();assert.equal(await page.getByRole('dialog').count(),0);
   assert.deepEqual(errors,[]);console.log('Full six-area tour, back, saved task, refresh, finish and skip passed at',width);
