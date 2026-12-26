@@ -38,6 +38,14 @@ __all__ = ["get_app_settings", "get_container"]
 
 def mode_service_for(container: DependencyContainer, provider_route: str):
     """Select only server-configured inference routes, retaining shared services."""
+    if provider_route == "groq":
+        from backend.app.orchestration.dependency_container import build_container
+        from backend.app.core.errors import ConfigError
+        routes = getattr(container.provider, "routes", [])
+        if not routes or routes[0][0] != "groq":
+            raise ConfigError("The configured provider does not offer a Groq route.")
+        return build_container(container.settings, provider=routes[0][2].with_retry_limit(2), memory=container.memory,
+                               verifier=container.verifier, registry=container.registry).mode_service
     implementation = container.provider.describe().implementation
     if provider_route == "auto" and implementation not in {"OllamaProvider", "LiveFallbackProvider"}:
         return container.mode_service

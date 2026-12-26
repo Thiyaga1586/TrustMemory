@@ -44,3 +44,27 @@ def test_automatic_failover_keeps_hosted_chain_with_local_budget():
     assert service.provider is provider
     assert service.registry.get('agent_alpha').timeout_seconds == 300
     assert service.memory is container.memory
+
+
+def test_groq_only_route_preserves_shared_services_and_disables_fallback():
+    from backend.app.providers.fallback import LiveFallbackProvider
+    provider = LiveFallbackProvider('test-placeholder')
+    container = build_container(Settings(), provider=provider)
+    service = mode_service_for(container, 'groq')
+    assert service.provider is not provider.routes[0][2]
+    assert service.provider._max_retries == 2
+    assert provider.routes[0][2]._max_retries == 0
+    assert service.memory is container.memory
+    assert service.verifier is container.verifier
+
+
+def test_duplicate_extracted_claims_are_rejected_before_draft_construction():
+    from backend.app.evaluation.dataset import load_dataset, draft_for, task_for
+    from backend.app.providers.response_models import ExtractionResponse
+    from pydantic import ValidationError
+    case = load_dataset()[0].cases[0]
+    draft = draft_for(case, task_for(case)).model_dump(mode='json')
+    payload = {key:value for key,value in draft.items() if key in ExtractionResponse.model_fields}
+    payload['claims'] = [draft['claims'][0], draft['claims'][0]]
+    with pytest.raises(ValidationError, match='claim_id values must be unique'):
+        ExtractionResponse.model_validate(payload)

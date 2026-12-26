@@ -75,8 +75,22 @@ class OpenAICompatibleProvider:
         self._max_retries = max_retries
         self._max_output_tokens = max_output_tokens
         self._retry_backoff_seconds = max(0.0, retry_backoff_seconds)
+        self._retry_delay_cap_seconds = _MAX_RETRY_AFTER_SECONDS
+        self._minimum_retry_delay_seconds = 0.0
         self._transport = transport
         self._sleep = sleep_fn
+
+    def with_retry_limit(self, max_retries: int):
+        """Copy configuration for a direct route without changing shared fallback policy."""
+        from copy import copy
+        if not 0 <= max_retries <= 4:
+            raise ValueError("max_retries must be between zero and four")
+        provider = copy(self)
+        provider._max_retries = max_retries
+        provider._retry_delay_cap_seconds = 60.0
+        provider._retry_backoff_seconds = 15.0
+        provider._minimum_retry_delay_seconds = 15.0
+        return provider
 
     def describe(self) -> DependencyDescriptor:
         return DependencyDescriptor(
@@ -102,10 +116,10 @@ class OpenAICompatibleProvider:
                 try:
                     parsed = float(retry_after)
                     if parsed >= 0:
-                        return min(parsed, _MAX_RETRY_AFTER_SECONDS)
+                        return max(self._minimum_retry_delay_seconds, min(parsed, self._retry_delay_cap_seconds))
                 except ValueError:
                     pass
-        return min(self._retry_backoff_seconds * (2 ** (attempt - 1)), _MAX_RETRY_AFTER_SECONDS)
+        return min(self._retry_backoff_seconds * (2 ** (attempt - 1)), self._retry_delay_cap_seconds)
 
     def _response(
         self,

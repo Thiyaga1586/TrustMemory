@@ -36,7 +36,7 @@ JSON_OUTPUT_CONTRACT: dict[StructuredOutputSchema, str] = {
         "omit or null the lesson fields and do not include an action or claims. When abstain=false, action must be "
         "accompanied by non-null title, description, fault_type and scope. Never return a partial lesson. "
         "one typed action object (create_index, analyze_table, retry_with_backoff, cache_read_query) and claims must "
-        "be atomic objects with claim_id, statement, claim_type, criticality, expected_observation, "
+        "be atomic objects with unique claim_id values, statement, claim_type, criticality, expected_observation, "
         "required_fixture_conditions, required_evidence_types. Never output SQL, shell commands or code. "
         "Do not add lifecycle status, verdict, confidence or trust score fields. "
         "Copy scope.database_engine, scope.fault_type and scope.workload_profile from task_context. "

@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--url",default="http://127.0.0.1:8011")
     parser.add_argument("--pace",type=float,default=35)
     parser.add_argument("--output",type=Path,default=Path("data/live-matrix"))
-    parser.add_argument("--provider-route", choices=["auto", "local"], default="auto")
+    parser.add_argument("--provider-route", choices=["auto", "local", "groq"], default="auto")
     parser.add_argument("--resume",action="store_true",help="Reuse completed, failure-free cases from this output directory")
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)

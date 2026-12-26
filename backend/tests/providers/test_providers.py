@@ -428,3 +428,19 @@ def test_local_malformed_envelope_is_structured_error(message):
     response = provider.generate_structured(fixture_request())
     assert response.output is None
     assert response.parse_error
+
+
+def test_direct_route_waits_for_token_quota_without_mutating_fallback():
+    calls = []
+    sleeps = []
+    def handler(request):
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={'retry-after':'0'}, json={'error':'test quota'})
+        return httpx.Response(200, json=chat_completion('{"ok":true}'))
+    original = OpenAICompatibleProvider(api_key='test',base_url='https://example.invalid/v1',
+        model_id='demo',max_retries=0,transport=httpx.MockTransport(handler),sleep_fn=sleeps.append)
+    response = original.with_retry_limit(2).generate_structured(fixture_request())
+    assert response.output == {'ok':True}
+    assert sleeps == [15.0]
+    assert original._max_retries == 0
