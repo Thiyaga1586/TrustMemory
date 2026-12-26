@@ -1,36 +1,154 @@
-import {useEffect,useState} from 'react';
-import {api, type ModeResult} from '../../api';
-import {request} from '../../api/client';
-import {ResultView} from '../../components/shared/ResultView';
-import {ErrorBanner} from '../../components/shared/ErrorBanner';
-import {JsonBlock} from '../../components/shared/JsonBlock';
-import {StatusBadge} from '../../components/shared/Badge';
-import {actionFor,actions,buildPayload,fixtureLabel,type ActionId,type Fixture} from './liveExamples';
-import type {ModeKey} from './ModeWorkbench';
-const modes:[ModeKey,string][]=[['mode1','Verify a lesson'],['mode2','Solve a problem'],['mode3','Check a runbook']];
-type Runbook={runbook_id:string;title:string};
-type Evidence={record:Record<string,unknown>;payload:Record<string,unknown>};
-const readable=(x:string)=>x.replaceAll('_',' ');
-function object(x:unknown):Record<string,unknown>{return x&&typeof x==='object'?x as Record<string,unknown>:{};}
-function Experiments({result}:{result:ModeResult}){
- const id=result.verification_report?.verification_id;const [data,setData]=useState<Evidence[]>([]);const [error,setError]=useState('');
- useEffect(()=>{if(!id)return;let active=true;setData([]);setError('');request<Evidence[]>(`/verification/${encodeURIComponent(id)}/evidence`).then(x=>{if(active)setData(x)}).catch(e=>{if(active)setError(String(e.message))});return()=>{active=false}},[id]);
- const experiments=data.filter(x=>x.payload.metrics);const unique=experiments.filter((x,i)=>experiments.findIndex(y=>JSON.stringify(y.payload)===JSON.stringify(x.payload))===i);
- return <section className="experiment-results"><h3>Experiment evidence</h3>{error&&<p role="alert">{error}</p>}{id&&!error&&!data.length&&<p>Loading recorded measurements…</p>}{unique.map((e,i)=>{const p=e.payload;const metrics=object(p.metrics);const before=Number(metrics.baseline_ms);const after=Number(metrics.candidate_ms);const maximum=Math.max(before,after,0.001);return <article key={i} className="experiment-row"><h4>{String(object(p.fixture).fixture_id??e.record.description??'Experiment')}</h4>{Number.isFinite(before)&&Number.isFinite(after)&&<div className="measurement"><div><span>Baseline</span><b>{before.toFixed(3)} ms</b></div><div className="bar-track"><div style={{width:`${100*before/maximum}%`}} /></div><div><span>Candidate</span><b>{after.toFixed(3)} ms</b></div><div className="bar-track"><div className="candidate" style={{width:`${100*after/maximum}%`}} /></div></div>}<div className="metric-list">{Object.entries(metrics).filter(([k])=>!['baseline_ms','candidate_ms'].includes(k)).map(([k,v])=><p key={k}><span>{readable(k)}</span><b>{typeof v==='number'?Number(v.toFixed(3)):String(v)}</b></p>)}</div>{Array.isArray(p.candidate_attempts)&&<div className="attempts"><h4>Retry attempts</h4>{p.candidate_attempts.map((a:unknown,n:number)=><div key={n}><b>{n+1}</b><JsonBlock value={a} summary={`Attempt ${n+1}`} /></div>)}</div>}{object(p.baseline).plan!==undefined&&<div className="plan-pair"><div><h4>Before query plan</h4><p>{String(object(p.baseline).plan)}</p></div><div><h4>After query plan</h4><p>{String(object(p.candidate).plan)}</p></div></div>}<details><summary>Plans, samples and actual experiment data</summary><JsonBlock value={p}/></details></article>})}<details><summary>All evidence records ({data.length})</summary><JsonBlock value={data}/></details></section>
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { api, type ModeResult } from '../../api';
+import { request } from '../../api/client';
+import { ErrorBanner } from '../../components/shared/ErrorBanner';
+import { actionFor, actions, buildPayload, fixtureLabel, type ActionId, type Fixture } from './liveExamples';
+import type { ModeKey } from './ModeWorkbench';
+import { appliedToMemory, ExperimentResult, readable, recordOf } from './ExperimentResult';
+import './workbench.css';
+
+type Runbook = { runbook_id: string; title: string };
+type Stage = 'Prepare' | 'Run' | 'Review' | 'Share';
+const stages: Stage[] = ['Prepare', 'Run', 'Review', 'Share'];
+const modes: [ModeKey, string][] = [['mode2', 'Solve & verify'], ['mode1', 'Test a lesson'], ['mode3', 'Check a runbook']];
+const examples: { fixture: string; title: string; text: string; subtitle: string; symbol: string }[] = [
+  { fixture: 'fixture_sqlite_orders_v1', title: 'Slow query', text: 'Speed up a customer lookup on orders without changing the returned rows.', subtitle: 'Create an index', symbol: 'db' },
+  { fixture: 'fixture_sqlite_analyze_v1', title: 'Stale statistics', text: 'Refresh stale planner statistics and measure whether the query improves.', subtitle: 'Refresh query planner', symbol: 'chart' },
+  { fixture: 'fixture_sqlite_lock_v1', title: 'Temporary lock', text: 'Recover a temporarily locked transaction with bounded retries.', subtitle: 'Retry with backoff', symbol: 'lock' },
+  { fixture: 'fixture_sqlite_cache_v1', title: 'Repeated reads', text: 'Cache repeated safe reads while preserving correct results and invalidating after writes.', subtitle: 'Cache a read query', symbol: 'layers' },
+];
+
+function ExampleIcon({ symbol }: { symbol: string }) {
+  return <svg className="ux-example-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {symbol === 'db' ? <><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></> : symbol === 'chart' ? <><path d="M4 20v-5M10 20V9M16 20V4M22 20H2"/></> : symbol === 'lock' ? <><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v2"/></> : <><path d="M3 7l9-5 9 5-9 5-9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></>}
+  </svg>;
 }
-export function LiveWorkbench({initialMode='mode1',agentWorkspace=false}:{initialMode?:ModeKey;agentWorkspace?:boolean}){
- const [mode,setMode]=useState<ModeKey>(initialMode),[fixtures,setFixtures]=useState<Fixture[]>([]),[fixtureId,setFixtureId]=useState(''),[action,setAction]=useState<ActionId>('create_index'),[description,setDescription]=useState('Determine whether the proposed remediation improves the measured objective.'),[agent,setAgent]=useState(new URLSearchParams(location.search).get('fixture')?'agent_beta':'agent_alpha'),[kind,setKind]=useState('draft'),[lessonText,setLessonText]=useState(''),[books,setBooks]=useState<Runbook[]>([]),[bookId,setBookId]=useState(''),[advanced,setAdvanced]=useState(''),[editing,setEditing]=useState(false),[result,setResult]=useState<ModeResult|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState<Error|null>(null);
- useEffect(()=>{request<Fixture[]>('/verification/fixtures').then(x=>{setFixtures(x);setFixtureId(x.find(f=>f.fixture_id===new URLSearchParams(location.search).get('fixture'))?.fixture_id??x.find(f=>f.fixture_id==='fixture_sqlite_orders_v1')?.fixture_id??x[0]?.fixture_id??'');const f=x.find(f=>f.fixture_id===new URLSearchParams(location.search).get('fixture'));if(f)setAction(actionFor(f))}).catch(setError);request<Runbook[]>('/verification/runbooks').then(setBooks).catch(()=>{})},[]);
- const fixture=fixtures.find(x=>x.fixture_id===fixtureId);const suffix=({create_index:'index',analyze_table:'statistics',retry_with_backoff:'locking',cache_read_query:'cache'})[action];const book=books.find(x=>x.runbook_id===bookId)||books.find(x=>x.runbook_id.endsWith(suffix));
- function choose(id:string){setFixtureId(id);const f=fixtures.find(x=>x.fixture_id===id);if(f)setAction(actionFor(f));setBookId('');setEditing(false);setResult(null)}
- function payload(){if(!fixture)throw new Error('Select a registered fixture.');return buildPayload(mode,fixture,action,description,agent,book,kind,lessonText)}
- async function run(e:React.FormEvent){e.preventDefault();setLoading(true);setError(null);setResult(null);try{const p=editing?JSON.parse(advanced):payload();const next=await (mode==='mode1'?api.runMode1(p):mode==='mode2'?api.runMode2(p):api.runMode3(p));setResult(next)}catch(err){setError(err as Error)}finally{setLoading(false)}}
- const verdict=result?.lifecycle_status??result?.verification_report?.recommendation.recommended_status??result?.status;
- return <div className="page-stack"><div className="page-intro"><p className="kicker">{agentWorkspace?'Agent workspace':'Verification lab'}</p><h1>{agentWorkspace?'Give your agents a problem.':'Does the fix hold up?'}</h1><p>{agentWorkspace?'Choose an agent and inspect its reasoning, actions and discoveries.':'Compare independent experiments and decide what knowledge can be shared.'}</p></div>{!agentWorkspace&&<div className="segment" aria-label="Verification mode">{modes.map(([m,title])=><button type="button" aria-pressed={mode===m} onClick={()=>{setMode(m);setEditing(false);setResult(null)}} key={m}>{title}</button>)}</div>}
- <div className="bench-grid"><form className="bench-controls" onSubmit={run}><h2>{agentWorkspace?'Task':'Prepare the experiment'}</h2>{error&&<ErrorBanner error={error}/>}<label>Problem or lesson description<textarea value={description} required minLength={10} onChange={e=>setDescription(e.target.value)} rows={4}/></label><label>Database fixture<select value={fixtureId} onChange={e=>choose(e.target.value)} required><option value="">Select fixture</option>{fixtures.map(f=><option key={f.fixture_id} value={f.fixture_id}>{fixtureLabel(f)} · {readable(f.workload)}</option>)}</select></label>{fixture&&<p className="muted">{fixture.rows.toLocaleString()} rows · SQLite {fixture.sqlite_version}</p>}{mode!=='mode2'&&<label>Proposed remediation<select value={action} onChange={e=>{setAction(e.target.value as ActionId);setBookId('')}}>{Object.entries(actions).map(([a,label])=><option key={a} value={a}>{label}</option>)}</select></label>}
- {mode==='mode2'&&<fieldset className="agent-select"><legend>Choose an agent</legend>{[['agent_alpha','Alpha','Diagnostics'],['agent_beta','Beta','Optimization']].map(([id,name,detail])=><label key={id}><input type="radio" name="agent" checked={agent===id} onChange={()=>setAgent(id)}/><span className={`agent-symbol ${id}`}/><span><b>{name}</b><small>{detail}</small></span></label>)}<p className="muted">Gamma reviews runbooks and cannot execute changes.</p><button type="button" className="btn btn-link" onClick={()=>{setMode('mode3');setEditing(false)}}>Review with Gamma ↗</button></fieldset>}
- {mode==='mode1'&&<><label>Lesson input<select value={kind} onChange={e=>setKind(e.target.value)}><option value="draft">Structured lesson</option><option value="text">Free-text lesson</option><option value="trace">External trace</option></select></label>{kind!=='draft'&&<label>Lesson or trace<textarea required value={lessonText} onChange={e=>setLessonText(e.target.value)} rows={5}/></label>}</>}
- {mode==='mode3'&&<label>Curated runbook<select value={book?.runbook_id??''} onChange={e=>setBookId(e.target.value)} required><option value="">Choose runbook</option>{books.map(b=><option key={b.runbook_id} value={b.runbook_id}>{b.title}</option>)}</select></label>}
- <details><summary>Advanced JSON request</summary><button type="button" className="btn" disabled={!fixture} onClick={()=>{setAdvanced(JSON.stringify(payload(),null,2));setEditing(true)}}>Prepare editable request</button>{editing&&<><textarea aria-label="Advanced JSON request" className="mono" rows={16} value={advanced} onChange={e=>setAdvanced(e.target.value)}/><button type="button" className="btn" onClick={()=>setEditing(false)}>Use form values</button></>}</details><button className="pill-primary" disabled={!fixture||loading||(mode==='mode3'&&!book)}>{loading?'Running experiment…':mode==='mode2'?'Run agent →':'Test this fix →'}</button><p className="muted small">Runs use registered fixtures and independent verification.</p></form>
- <section className="bench-stage" aria-busy={loading}><svg className={`bench-art ${loading?'is-working':''}`} viewBox="0 0 600 240" role="img" aria-label="Two separate paths compare baseline and candidate queries"><g fill="none" strokeWidth="5" strokeLinecap="round"><path d="M85 50 H195 Q230 50 230 85 T265 120 H350 Q385 120 385 155 T420 190 H510" stroke="var(--track)"/><path d="M85 190 H510" stroke="var(--accent)" strokeDasharray="9 10"/><circle cx="85" cy="50" r="27" stroke="var(--track)"/><circle cx="85" cy="190" r="27" stroke="var(--accent)"/><rect x="510" y="23" width="55" height="55" rx="10" stroke="var(--track)"/><rect x="510" y="163" width="55" height="55" rx="10" stroke="var(--accent)"/></g><text x="125" y="33">Baseline</text><text x="125" y="177">Candidate</text></svg>{loading?<p role="status" className="stage-message">Independent tests are running. Results will appear when the backend responds.</p>:result?<><div className="verdict"><span className="kicker">Recorded outcome</span><h2>{readable(verdict??'Unknown')}</h2><p>{result.verification_report?.recommendation.rationale??result.failure?.message??result.agent_reported_outcome}</p><p>{result.verification_applied?'Memory applied the report.':'No memory promotion recorded.'}</p></div><div className="claim-summary"><h3>Claims</h3>{result.claims.map(claim=><div key={claim.claim_id}><span>{claim.statement}</span><StatusBadge value={claim.verdict}/><details><summary>Reason and evidence</summary><p>{claim.rationale}</p><p>{claim.evidence_ids.join(', ')}</p></details></div>)}</div>{result.memory_usage&&<details><summary>Retrieved knowledge · {result.memory_usage.retrieved_count??0} lessons</summary><p>{result.applied_lesson?.title??'No applied lesson recorded.'}</p><JsonBlock value={result.memory_usage}/></details>}<details><summary>Recorded execution history</summary><ol className="actual-history">{result.state_history.map((s,i)=><li key={i}><b>{readable(s.to_state)}</b><p>{s.reason}</p></li>)}</ol></details><Experiments result={result}/></>:<><h2>Run a controlled comparison.</h2><p>Identical starting data, independent fixture copies and measured outcomes.</p></>}</section></div>{result&&<details className="technical-detail"><summary>Complete result — claims, traces, state, provenance and runbook evidence</summary><ResultView result={result}/></details>}</div>
+
+function StepRail({ stage, result, onReview, onShare, onPrepare, loading }: { stage: Stage; result: ModeResult | null; onReview: () => void; onShare: () => void; onPrepare: () => void; loading: boolean }) {
+  const active = stages.indexOf(stage);
+  return <nav className="ux-step-rail" aria-label="Experiment progress"><p className="ux-mobile-step">{active + 1} of 4 · {stage}</p><ol>{stages.map((item, i) => {
+    const canNavigate = !loading && (item === 'Prepare' || item === 'Review' && !!result || item === 'Share' && !!result && appliedToMemory(result));
+    const done = i < active && (item !== 'Run' || Boolean(result));
+    const onClick = item === 'Prepare' ? onPrepare : item === 'Review' ? onReview : onShare;
+    return <li key={item} className={done ? 'ux-step-done' : i === active ? 'ux-step-current' : ''}><button type="button" disabled={!canNavigate} aria-current={i === active ? 'step' : undefined} onClick={onClick}><span aria-hidden="true">{done ? '✓' : i + 1}</span><b>{item}</b></button></li>;
+  })}</ol></nav>;
+}
+
+function WhatNext({ mode, agent }: { mode: ModeKey; agent: string }) {
+  return <aside className="ux-what-next" aria-label="What happens next"><h2>What happens next</h2><svg viewBox="0 0 460 110" role="img" aria-label="Agent, verification, memory, next agent" className="ux-plan-flow"><g fill="none" stroke="var(--ux-green)" strokeWidth="1.5"><path d="M82 46H126m76 0h44m76 0h44"/><path d="m121 41 6 5-6 5m120-10 6 5-6 5m120-10 6 5-6 5"/><path d="M23 18h40l18 28-18 28H23L5 46Z"/><rect x="128" y="18" width="74" height="56" rx="11"/><rect x="247" y="18" width="74" height="56" rx="11"/><path d="M385 18h40l18 28-18 28h-40l-18-28Z"/><path d="M34 41a9 9 0 1 1 18 0c0 6-4 6-4 11H38c0-5-4-5-4-11m5 15h8m109-10 7 7 11-14"/><ellipse cx="284" cy="36" rx="10" ry="4"/><path d="M274 36v16c0 5 20 5 20 0V36M274 44c0 5 20 5 20 0m111-4 11 7-11 7Z"/></g><g fontSize="13" fontWeight="600" fill="var(--ux-ink)" textAnchor="middle"><text x="43" y="94">{mode === 'mode3' ? 'Gamma' : agent === 'agent_beta' ? 'Beta' : 'Alpha'}</text><text x="165" y="94">Verify</text><text x="284" y="94">Memory</text><text x="405" y="94">Next agent</text></g></svg><ul className="ux-next-list"><li><span>1</span>{mode === 'mode1' ? 'The proposed lesson is evaluated.' : mode === 'mode3' ? 'Gamma reviews the lesson against the runbook.' : 'The selected agent proposes a fix.'}</li><li><span>2</span>Independent tests check the claims.</li><li><span>3</span>Eligible lessons enter shared memory.</li></ul><div className="ux-result-placeholder"><svg viewBox="0 0 100 64" width="100" height="64" aria-hidden="true"><path d="m2 59 30-32 25 32Z" fill="#d4e3aa"/><path d="m39 59 28-43 32 43Z" fill="#e7edcf" stroke="var(--ux-green)" strokeWidth="1.5"/><path d="M67 16V2h17l-5 6 5 6H67" fill="var(--ux-green)"/><path d="m88 2 5-2m-2 10 6 2" stroke="#a2ad47" strokeWidth="2"/></svg><p>Your measured results will appear here.</p></div></aside>;
+}
+
+export function LiveWorkbench({ initialMode = 'mode1', agentWorkspace = false }: { initialMode?: ModeKey; agentWorkspace?: boolean }) {
+  const preselect = new URLSearchParams(location.search).get('fixture');
+  const [mode, setMode] = useState<ModeKey>(initialMode);
+  const [fixtures, setFixtures] = useState<Fixture[]>([]);
+  const [fixtureId, setFixtureId] = useState('');
+  const [action, setAction] = useState<ActionId>('create_index');
+  const [description, setDescription] = useState(examples[0].text);
+  const [agent, setAgent] = useState(preselect ? 'agent_beta' : 'agent_alpha');
+  const [kind, setKind] = useState('draft');
+  const [lessonText, setLessonText] = useState('');
+  const [books, setBooks] = useState<Runbook[]>([]);
+  const [bookId, setBookId] = useState('');
+  const [advanced, setAdvanced] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [result, setResult] = useState<ModeResult | null>(null);
+  const [stage, setStage] = useState<Stage>('Prepare');
+  const [loading, setLoading] = useState(false);
+  const [fixtureError, setFixtureError] = useState<Error | null>(null);
+  const [runbookError, setRunbookError] = useState<Error | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [catalogRetry, setCatalogRetry] = useState(0);
+  const pending = useRef(false);
+  const stageHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    let current = true;
+    setFixtureError(null); setRunbookError(null);
+    request<Fixture[]>('/verification/fixtures').then(items => {
+      if (!current) return;
+      setFixtures(items);
+      const selected = items.find(f => f.fixture_id === preselect) ?? items.find(f => f.fixture_id === examples[0].fixture) ?? items[0];
+      if (selected) { setFixtureId(selected.fixture_id); setAction(actionFor(selected)); setDescription(examples.find(e => e.fixture === selected.fixture_id)?.text ?? examples[0].text); }
+    }).catch(e => { if (current) setFixtureError(e instanceof Error ? e : new Error(String(e))); });
+    request<Runbook[]>('/verification/runbooks').then(items => { if (current) setBooks(items); }).catch(e => { if (current) setRunbookError(e instanceof Error ? e : new Error(String(e))); });
+    return () => { current = false; };
+  }, [preselect, catalogRetry]);
+
+  const fixture = fixtures.find(x => x.fixture_id === fixtureId);
+  const suffix = ({ create_index: 'index', analyze_table: 'statistics', retry_with_backoff: 'locking', cache_read_query: 'cache' })[action];
+  const book = books.find(x => x.runbook_id === bookId) || books.find(x => x.runbook_id.endsWith(suffix));
+  const canRun = Boolean(fixture && (editing || description.trim().length >= 10) && (mode !== 'mode3' || book || editing) && (mode !== 'mode1' || kind === 'draft' || lessonText.trim() || editing) && !loading);
+  const canShare = result !== null && appliedToMemory(result);
+
+  function activateStage(next: Stage) {
+    setStage(next);
+    if (next !== 'Prepare') requestAnimationFrame(() => stageHeading.current?.focus({ preventScroll: true }));
+  }
+
+  function choose(id: string, selectExample = false) {
+    setFixtureId(id);
+    const f = fixtures.find(x => x.fixture_id === id);
+    if (f) setAction(actionFor(f));
+    const example = examples.find(x => x.fixture === id);
+    if (selectExample && example) setDescription(example.text);
+    setBookId(''); setEditing(false); setResult(null);
+  }
+
+  function selectMode(next: ModeKey) { setMode(next); setEditing(false); setResult(null); setError(null); }
+  function payload() {
+    if (!fixture) throw new Error('Select a registered fixture.');
+    return buildPayload(mode, fixture, action, description, agent, book, kind, lessonText);
+  }
+
+  async function run(event: FormEvent) {
+    event.preventDefault();
+    if (pending.current || !canRun) return;
+    pending.current = true;
+    setLoading(true); setError(null); setResult(null); activateStage('Run');
+    try {
+      const p = editing ? JSON.parse(advanced) : payload();
+      const next = await (mode === 'mode1' ? api.runMode1(p) : mode === 'mode2' ? api.runMode2(p) : api.runMode3(p));
+      setResult(next); activateStage('Review');
+    } catch (e) { setError(e instanceof Error ? e : new Error(String(e))); setStage('Prepare'); }
+    finally { setLoading(false); pending.current = false; }
+  }
+
+  function reset() {
+    const first = fixtures.find(f => f.fixture_id === examples[0].fixture) ?? fixtures[0];
+    if (first) choose(first.fixture_id, true);
+    setMode(initialMode); setAgent('agent_alpha'); setKind('draft'); setLessonText(''); setAdvanced(''); setEditing(false); setError(null); setResult(null);
+  }
+
+  function prepareBeta() {
+    if (!result || !appliedToMemory(result)) return;
+    const recordedFixture = recordOf(result.candidate?.draft.action).fixture_id;
+    if (typeof recordedFixture === 'string' && fixtures.some(f => f.fixture_id === recordedFixture)) choose(recordedFixture);
+    setMode('mode2'); setAgent('agent_beta'); setEditing(false); setError(null); setResult(null); setStage('Prepare');
+    setDescription('Try a related task using eligible verified knowledge from shared memory.');
+  }
+
+  const missing = !fixture ? 'Choose a registered fixture before running.' : !editing && description.trim().length < 10 ? 'Enter at least 10 characters in the task description.' : mode === 'mode3' && !book && !editing ? 'Choose a curated runbook.' : mode === 'mode1' && kind !== 'draft' && !lessonText.trim() && !editing ? 'Enter a lesson or trace.' : null;
+  return <div className="ux-workbench" data-tour="workspace">
+    <div className="ux-workbench-title"><div><p className="ux-overline">{agentWorkspace ? 'Workspace' : 'Verification lab'}</p><h1 ref={stageHeading} tabIndex={-1}>{stage === 'Prepare' ? 'Run your first experiment' : stage === 'Run' ? 'Running the experiment' : stage === 'Share' ? 'Share verified knowledge' : 'Review the experiment'}</h1><p>{stage === 'Prepare' ? 'Choose a problem. We will guide you through the rest.' : stage === 'Run' ? 'Waiting for the backend to return its measured results.' : stage === 'Share' ? 'The verified lesson is available to compatible agents.' : 'Understand the outcome, then choose what to do next.'}</p></div><StepRail stage={stage} result={result} onPrepare={() => setStage('Prepare')} onReview={() => activateStage('Review')} onShare={() => activateStage('Share')} loading={loading}/></div>
+    {stage === 'Prepare' && <div className="ux-prepare-grid"><form className="ux-prepare-form" onSubmit={run}>
+      {(error || fixtureError) && <><ErrorBanner error={error || fixtureError}/>{fixtureError && <button type="button" className="ux-secondary" onClick={() => setCatalogRetry(x => x + 1)}>Reload fixtures</button>}</>}
+      <fieldset className="ux-mode-field" data-tour="mode"><legend>What would you like to do?</legend><div className="ux-mode-options">{modes.map(([m, title]) => <button key={m} type="button" className="ux-mode-button" aria-pressed={mode === m} onClick={() => selectMode(m)}>{title}</button>)}</div></fieldset>
+      <fieldset className="ux-example-field" data-tour="examples"><legend>Choose an example</legend><div className="ux-examples">{examples.map(example => {
+        const available = fixtures.some(f => f.fixture_id === example.fixture);
+        return <label key={example.fixture} className={`ux-example-row ${fixtureId === example.fixture ? 'ux-selected' : ''} ${!available ? 'ux-unavailable' : ''}`}><input name="experiment-example" type="radio" value={example.fixture} checked={fixtureId === example.fixture} disabled={!available} onChange={() => choose(example.fixture, true)}/><ExampleIcon symbol={example.symbol}/><strong>{example.title}</strong><small>{example.subtitle}</small></label>;
+      })}</div>{!fixture && !fixtureError && <p role="status" className="ux-muted">Loading registered fixtures…</p>}</fieldset>
+      <label className="ux-field" data-tour="task">Your task<textarea rows={3} required={!editing} minLength={editing ? undefined : 10} value={description} onChange={e => setDescription(e.target.value)}/></label>
+      <div className="ux-context"><span>{fixture ? <>Database: SQLite · {readable(fixture.workload)} · {fixture.rows.toLocaleString()} rows</> : 'Select a fixture for its context.'}</span><span>{fixture && `Action: ${actions[action]}`}</span></div>
+      {mode === 'mode2' && <fieldset className="ux-agent-field"><legend>Agent</legend><div className="ux-agent-options">{[['agent_alpha', 'Alpha', 'Diagnostics'], ['agent_beta', 'Beta', 'Reuse verified lessons']].map(([id, name, detail]) => <label key={id}><input type="radio" name="agent" checked={agent === id} value={id} onChange={() => setAgent(id)}/><strong>{name}</strong><small>{detail}</small></label>)}</div><button className="ux-text-button" type="button" onClick={() => selectMode('mode3')}>Review with Gamma instead ↗</button></fieldset>}
+      {mode === 'mode1' && <div className="ux-field"><label htmlFor="ux-lesson-kind">Lesson input</label><select id="ux-lesson-kind" value={kind} onChange={e => setKind(e.target.value)}><option value="draft">Structured lesson</option><option value="text">Free-text lesson</option><option value="trace">External trace</option></select>{kind !== 'draft' && <label className="ux-field">Lesson or trace<textarea rows={4} required={!editing} value={lessonText} onChange={e => setLessonText(e.target.value)}/></label>}</div>}
+      {mode === 'mode3' && <div className="ux-field"><p className="ux-muted">Gamma reviews the candidate and runbook. Independent verification executes any approved test action.</p>{runbookError && <ErrorBanner error={runbookError}/>}<label htmlFor="ux-runbook">Curated runbook</label><select required={!editing} id="ux-runbook" value={book?.runbook_id ?? ''} onChange={e => setBookId(e.target.value)}><option value="">Choose runbook</option>{books.map(b => <option value={b.runbook_id} key={b.runbook_id}>{b.title}</option>)}</select></div>}
+      <details className="ux-advanced"><summary>Edit settings and advanced JSON</summary><label className="ux-field">Database fixture<select value={fixtureId} onChange={e => choose(e.target.value)} required={!editing}><option value="">Select fixture</option>{fixtures.map(f => <option key={f.fixture_id} value={f.fixture_id}>{fixtureLabel(f)} · {readable(f.workload)}</option>)}</select></label>{mode !== 'mode2' && <label className="ux-field">Proposed remediation<select value={action} onChange={e => { setAction(e.target.value as ActionId); setBookId(''); }}>{Object.entries(actions).map(([a, title]) => <option value={a} key={a}>{title}</option>)}</select></label>}<button type="button" className="ux-secondary" disabled={!fixture} onClick={() => { setAdvanced(JSON.stringify(payload(), null, 2)); setEditing(true); }}>Prepare editable request</button>{editing && <><p className="ux-muted">The editable request overrides form values until you select Use form values.</p><textarea aria-label="Advanced JSON request" className="mono" rows={12} value={advanced} onChange={e => setAdvanced(e.target.value)}/><button type="button" className="ux-secondary" onClick={() => setEditing(false)}>Use form values</button></>}</details>
+      <div className="ux-submit-row" data-tour="run"><button type="submit" className="ux-primary" disabled={!canRun}>Run experiment →</button><button type="button" className="ux-secondary" onClick={reset}>Reset</button></div>{missing && <p className="ux-muted" role="status">{missing}</p>}
+    </form><WhatNext mode={mode} agent={agent}/></div>}
+    {stage === 'Run' && <section className="ux-running" data-tour="result" aria-busy="true" role="status"><div className="ux-spinner" aria-hidden="true"/><h2>Running independent tests…</h2><p>The backend is working on the selected fixture. Results will appear when the run completes.</p></section>}
+    {stage === 'Review' && result && <ExperimentResult key={result.request_id} result={result} fixture={fixture} onEdit={() => setStage('Prepare')} onBeta={prepareBeta} onShare={() => activateStage('Share')}/>}
+    {stage === 'Share' && canShare && result?.candidate && <section className="ux-share" data-tour="share"><div className="ux-status ux-success"><span>✓</span>Verified for this scope</div><h2>{String(result.candidate.draft.title ?? 'Verified lesson')}</h2><p>Memory applied the report and made this lesson eligible for compatible new tasks.</p><div className="ux-action-row"><button type="button" className="ux-primary" onClick={prepareBeta}>Try with Beta →</button><a className="ux-secondary" href={`/knowledge.html#lesson=${encodeURIComponent(result.candidate.lesson_id)}&v=${result.candidate.version}`}>View in knowledge</a><button type="button" className="ux-text-button" onClick={() => activateStage('Review')}>Back to evidence</button></div></section>}
+  </div>;
 }
