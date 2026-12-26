@@ -34,3 +34,13 @@ def test_local_status_handles_server_outage(monkeypatch):
         raise httpx.ConnectError('offline')
     monkeypatch.setattr(providers.httpx, 'Client', lambda **kwargs: original(transport=httpx.MockTransport(offline)))
     assert providers.local_status(None)['available'] is False
+
+
+def test_automatic_failover_keeps_hosted_chain_with_local_budget():
+    from backend.app.providers.fallback import LiveFallbackProvider
+    provider = LiveFallbackProvider('test-placeholder')
+    container = build_container(Settings(), provider=provider)
+    service = mode_service_for(container, 'auto')
+    assert service.provider is provider
+    assert service.registry.get('agent_alpha').timeout_seconds == 300
+    assert service.memory is container.memory

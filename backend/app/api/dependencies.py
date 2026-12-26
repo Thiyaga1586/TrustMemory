@@ -38,12 +38,13 @@ __all__ = ["get_app_settings", "get_container"]
 
 def mode_service_for(container: DependencyContainer, provider_route: str):
     """Select only server-configured inference routes, retaining shared services."""
-    if provider_route == "auto" and container.provider.describe().implementation != "OllamaProvider":
+    implementation = container.provider.describe().implementation
+    if provider_route == "auto" and implementation not in {"OllamaProvider", "LiveFallbackProvider"}:
         return container.mode_service
     import os
     from backend.app.orchestration.dependency_container import build_container
     from backend.app.providers.llm_provider import OpenAICompatibleProvider
-    provider = OpenAICompatibleProvider(
+    provider = container.provider if provider_route == "auto" else OpenAICompatibleProvider(
         api_key="ollama",
         base_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/") + "/v1",
         model_id=os.environ.get("OLLAMA_MODEL", "qwen3.5:9b"),
