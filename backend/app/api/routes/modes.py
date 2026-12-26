@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 
-from backend.app.api.dependencies import authorize_live_run, get_container
+from backend.app.api.dependencies import authorize_live_run, get_container, mode_service_for
 from backend.app.contracts.modes import (
     Mode1Request,
     Mode2Request,
@@ -31,7 +31,7 @@ def verify_lesson(
     request: Mode1Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
     authorize_live_run(http_request)
-    return container.mode_service.verify_lesson(request)
+    return mode_service_for(container, request.provider_route).verify_lesson(request)
 
 
 @router.post(
@@ -43,7 +43,7 @@ def solve_and_verify(
     request: Mode2Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
     authorize_live_run(http_request, request.agent_id)
-    return container.mode_service.solve_and_verify(request)
+    return mode_service_for(container, request.provider_route).solve_and_verify(request)
 
 
 @router.post(
@@ -55,7 +55,7 @@ def runbook_verify(
     request: Mode3Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
     authorize_live_run(http_request)
-    return container.mode_service.runbook_verify(request)
+    return mode_service_for(container, request.provider_route).runbook_verify(request)
 
 
 __all__ = ["router"]

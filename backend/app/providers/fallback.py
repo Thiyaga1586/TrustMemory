@@ -31,7 +31,7 @@ class LiveFallbackProvider:
         ]
         self.routes.append(("ollama", ollama_model, OpenAICompatibleProvider(
             api_key="ollama", base_url=self.ollama_url + "/v1", model_id=ollama_model,
-            timeout_seconds=120, **common)))
+            timeout_seconds=120, local_ollama=True, **common)))
 
     def _ollama_ready(self):
         try:

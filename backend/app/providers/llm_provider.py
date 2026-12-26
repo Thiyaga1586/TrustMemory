@@ -51,6 +51,7 @@ class OpenAICompatibleProvider:
         retry_backoff_seconds: float = 0.5,
         transport: httpx.BaseTransport | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
+        local_ollama: bool = False,
     ) -> None:
         if not api_key or not base_url or not model_id:
             raise ProviderNotConfiguredError(
@@ -66,6 +67,7 @@ class OpenAICompatibleProvider:
                 provider=PROVIDER_NAME,
                 model_id=model_id,
             )
+        self._local_ollama = local_ollama
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model_id = model_id
@@ -79,10 +81,10 @@ class OpenAICompatibleProvider:
     def describe(self) -> DependencyDescriptor:
         return DependencyDescriptor(
             dependency="provider",
-            implementation=ADAPTER_NAME,
+            implementation="OllamaProvider" if self._local_ollama else ADAPTER_NAME,
             mode=ProviderMode.LIVE,
             is_simulated=False,
-            notes="Live OpenAI-compatible chat completions provider. Credentials and base URL are not shown.",
+            notes="Local Ollama inference." if self._local_ollama else "Live OpenAI-compatible chat completions provider. Credentials and base URL are not shown.",
         )
 
     # ------------------------------------------------------------------ helpers
@@ -120,9 +122,9 @@ class OpenAICompatibleProvider:
         return ProviderResponse(
             request_id=request.request_id,
             provider_mode=ProviderMode.LIVE,
-            provider=PROVIDER_NAME,
+            provider="ollama" if self._local_ollama else PROVIDER_NAME,
             model_id=(model_id or self._model_id)[:128],
-            adapter=ADAPTER_NAME,
+            adapter="OllamaProvider" if self._local_ollama else ADAPTER_NAME,
             expected_schema=request.expected_schema,
             output=output,
             parse_error=parse_error,
@@ -174,6 +176,13 @@ class OpenAICompatibleProvider:
                     "schema": RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema(),
                 },
             }
+        if self._local_ollama:
+            body["reasoning_effort"] = "none"
+            body["max_tokens"] = max(self._max_output_tokens, 2400)
+            body["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": request.expected_schema.value,
+                "schema": RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema(),
+            }}
         max_attempts = max(0, min(request.max_retries, self._max_retries)) + 1
         timeout = min(request.timeout_seconds, self._timeout_seconds)
         last_error: ProviderCallError | None = None

@@ -47,6 +47,7 @@ def build_provider(
             max_retries=settings.llm_max_retries,
             max_output_tokens=settings.llm_max_output_tokens,
             transport=transport,
+            local_ollama=os.environ.get("LLM_LOCAL_OLLAMA", "").lower() in ("1", "true", "yes"),
             **kwargs,
         )
     raise ProviderNotConfiguredError(

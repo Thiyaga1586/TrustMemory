@@ -402,3 +402,19 @@ def test_settings_public_diagnostics_never_expose_secrets() -> None:
     assert diagnostics["llm_api_key_configured"] is True
     assert diagnostics["llm_base_url_configured"] is True
     assert "llm_api_key" not in diagnostics
+
+
+def test_local_ollama_uses_schema_and_honest_identity():
+    def handler(request):
+        body = json.loads(request.content)
+        assert body['reasoning_effort'] == 'none'
+        assert body['response_format']['type'] == 'json_schema'
+        assert body['response_format']['json_schema']['schema']['type'] == 'object'
+        assert body['max_tokens'] >= 2400
+        return httpx.Response(200, json=chat_completion('{"ok":true}', model='qwen3.5:9b'))
+    provider = OpenAICompatibleProvider(api_key='ollama', base_url='http://localhost:11434/v1',
+        model_id='qwen3.5:9b', local_ollama=True, transport=httpx.MockTransport(handler))
+    result = provider.generate_structured(fixture_request())
+    assert result.provider == 'ollama'
+    assert result.adapter == 'OllamaProvider'
+    assert provider.describe().is_simulated is False

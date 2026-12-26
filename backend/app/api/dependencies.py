@@ -34,3 +34,20 @@ def authorize_live_run(request: Request, agent_id: str | None = None) -> None:
 
 
 __all__ = ["get_app_settings", "get_container"]
+
+
+def mode_service_for(container: DependencyContainer, provider_route: str):
+    """Select only server-configured inference routes, retaining shared services."""
+    if provider_route == "auto":
+        return container.mode_service
+    import os
+    from backend.app.orchestration.dependency_container import build_container
+    from backend.app.providers.llm_provider import OpenAICompatibleProvider
+    provider = OpenAICompatibleProvider(
+        api_key="ollama",
+        base_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/") + "/v1",
+        model_id=os.environ.get("OLLAMA_MODEL", "qwen3.5:9b"),
+        timeout_seconds=120, max_retries=0, max_output_tokens=2400, local_ollama=True,
+    )
+    return build_container(container.settings, provider=provider, memory=container.memory,
+                           verifier=container.verifier, registry=container.registry).mode_service
