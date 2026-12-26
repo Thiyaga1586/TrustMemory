@@ -36,3 +36,30 @@ and a Vite preview targeting that backend. Run `ollama-live.browser.mjs` with
 `TRUSTMEMORY_PREVIEW_URL` and `PLAYWRIGHT_MODULE`. It selects local inference through
 the form, submits a real index experiment, checks the Ollama model identity and
 non-simulated execution, and opens its evidence tab. Allow several minutes.
+
+## Transfer, replay and recovery checks
+
+`transfer.browser.mjs` uses an isolated real SQLite backend. Set
+`TRUSTMEMORY_TEST_API` (default port 8015), `TRUSTMEMORY_PREVIEW_URL` and
+`PLAYWRIGHT_MODULE`. It seeds real Alpha/Beta workflows, checks transfer decisions,
+recorded replay, malformed-artifact rejection, page-specific Help and research
+views at 320, 390, 768, 1024, 1440 and 1920 pixels. It then checks a simulated HTTP
+403 response followed by actual revocation/recovery of a disposable seeded lesson.
+Use a dedicated test database. The test deliberately revokes its own test lesson.
+
+The replay button loads an actual deterministic-provider SQLite recording. It
+makes no model requests. Import `raw_redacted.json` and `summary.json` from
+`scripts/run_final_cold_groq_mode2.py` to inspect a recorded live Groq experiment.
+The teammate's exact earlier raw Groq artifacts were not included in the handoff.
+
+Regenerate the bundled recording from the repository root with:
+
+```bash
+.venv/bin/python -m scripts.record_transfer_demo --output /tmp/recorded-transfer.json
+```
+
+Review the initial counts, provider labels and decisions before replacing the
+public recording. Existing user memory is never used by this recording command.
+Research reports are stored under `frontend/public/research` and are explicitly
+labelled recorded deterministic studies. The population and transfer-safety
+studies are separate from the original three-policy Evaluation Center benchmark.
