@@ -24,8 +24,10 @@ AGENT EXECUTION -> EXECUTION TRACE -> EXPERIENCE EXTRACTION -> STRUCTURED LESSON
 - [Running the frontend](#running-the-frontend)
 - [Authentication](#authentication)
 - [Tests and checks](#tests-and-checks)
+- [Evidence-Bounded Collective Intelligence](#evidence-bounded-collective-intelligence)
 - [Integration status and deployment requirements](#integration-status-and-deployment-requirements)
 - [Documentation](#documentation)
+- [AI-tool disclosure](#ai-tool-disclosure)
 
 ## Ownership
 
@@ -302,6 +304,46 @@ node --test tests/memory/format.test.ts tests/memory/conflictFormat.test.ts
 
 `scripts\member1\run_tests.ps1` and `scripts\member1\smoke_test.ps1` run Member 1's checks.
 
+## Evidence-Bounded Collective Intelligence
+
+On branch `feat/evidence-bounded-transfer`, TrustMemory adds an additive, zero-migration
+transfer-safety layer (`backend/app/transfer/`, mounted at `/api/v1/transfer/*`) without
+modifying Member 2's checksummed SQLite migrations or weakening Member 3's verifier thresholds:
+
+1. **Verified Applicability Contracts** — explicit machine-readable validity envelopes
+   (`engine`, `engine_version`, `fixture_id`, `workload_type`, `table_ids`, `query_template_id`,
+   separated correctness vs. performance claims, explicit contraindications). Missing fields are
+   represented as `unknown` and never act as wildcards.
+2. **Counterfactual Transfer Gate** — deterministic three-way router
+   (`DIRECT_TRANSFER` | `PROBE_REQUIRED` | `ABSTAIN`) that probes near-boundary transfers on an
+   isolated disposable SQLite copy before permitting reuse and persists every decision trace.
+3. **Lineage-Complete Recovery** — WAL-enabled SQLite sidecar
+   (`<memory_db_path>.transfer.sqlite3`) tracking `DERIVED_FROM`, `DELIVERED_TO`, and
+   `DECIDED_WITH` edges with BFS cascading revocation and `state_closure`, `holder_closure`,
+   and `decision_closure` ratios to block zombie retrieval.
+4. **Independence-Aware Evidence** — lineage-deduplicated corroboration so echoed/copied agent
+   claims never count as independent verification.
+
+API endpoints under `/api/v1/transfer`: `POST /evaluate`, `GET /contracts/{lesson_id}`,
+`GET /lineage/{lesson_id}`, `POST /revoke`, `GET /decisions`.
+
+```powershell
+# Self-contained 4-part judge demo (real SQLite memory, verifier, sandbox & lineage recovery)
+.\.venv\Scripts\python.exe scripts/evidence_bounded_demo.py
+
+# Deterministic 8-scenario transfer-safety benchmark + 3 ablations
+.\.venv\Scripts\python.exe -m backend.app.evaluation.transfer_safety --output data/evaluation/transfer-safety-v1
+
+# Focused transfer-safety tests
+.\.venv\Scripts\python.exe -m pytest backend/tests/transfer -ra
+```
+
+See [novelty positioning](docs/research/novelty_positioning.md),
+[architecture](docs/architecture/evidence_bounded_transfer.md),
+[transfer-safety protocol](docs/evaluation/transfer_safety_protocol.md),
+[transfer-safety results](docs/evaluation/transfer_safety_results.md), and
+[demo guide](docs/demo/evidence_bounded_transfer_demo.md).
+
 ## Integration status and deployment requirements
 
 `DEPENDENCY_MODE=live` connects Member 1 to persistent collective memory and the real SQLite verifier. The application shares one memory service instance with the memory HTTP API. All three modes are covered by integration tests using the four actions. The deterministic provider may be used for local testing, with its simulated label preserved.
@@ -403,3 +445,13 @@ The launcher checks the local model before using it. Without Ollama or the
 model, a cloud outage returns an error. Override `OLLAMA_MODEL` for a
 smaller installed model if needed. Run the launcher again after changing
 configuration. Local inference and cloud access require separate smoke tests.
+
+## AI-tool disclosure
+
+In accordance with LearningPanda National AI Agents Hackathon 2026 rules, this repository was
+developed with assistance from AI coding tools, including **Google Antigravity** (code auditing,
+implementation, debugging, testing, and documentation) alongside team-authored architecture,
+verification, and benchmark design. All test results, benchmark metrics, and live transfer logs
+reported in this repository were executed locally against real code and databases; simulated
+(`fake`) adapters and deterministic benchmarks are explicitly labelled and separated from live
+LLM runs.
