@@ -50,10 +50,15 @@ The same behavior reproduced on this Windows AMD64 host when running `backend/te
 - **Modes 1 & 3** only submitted a `CORRECTNESS` claim (`SUPPORTED`), so `policy.recommend` returned **`NEEDS_REVIEW`** because `objective_met` remained `False`.
 - **Mode 2** ran `ExperienceExtractor`, which automatically emitted a `PERFORMANCE` claim (`claim_001` = `improved`). In `sandbox.py` line 326, `performance_conclusive` evaluates to `1.0` whenever `baseline["plan"] == candidate["plan"]`. Thus `improved = 0.0` + `performance_conclusive = 1.0` marks `claim_001` as **`CONTRADICTED`**, producing **`QUARANTINED`**.
 
-## Policy Decision
+## Policy Decision & Test Alignment
 
 Per non-negotiable engineering rules:
 - **Do NOT weaken** verifier thresholds or IQR requirements.
 - **Do NOT modify** frozen benchmark fixtures to manufacture a speedup.
 - `NEEDS_REVIEW` and `QUARANTINED` are **honest, correct evidence-policy outcomes** on SQLite 3.49.1 when `ANALYZE` refreshes statistics without changing the plan or achieving a verified speedup.
+- **Tests aligned to evidence (not hardcoded `VERIFIED`):**
+  - `test_sqlite_sandbox.py::test_analyze_real_stats`: asserts `correct == 1`, `stats_changed == 1`, `stats_before != stats_after`, `plan_changed == float(plan_before != plan_after)`, and when `plan_changed == 0`, asserts `improved == 0` and `performance_conclusive == 1.0`.
+  - `test_real_verifier.py::test_all_action_families_verify`: asserts `fixture_runs == 2` and evidence persistence; for `analyze_table`, asserts `VERIFIED` only if `performance` claim is `SUPPORTED`, else `QUARANTINED` / `NEEDS_REVIEW`.
+  - `test_real_verifier.py::test_analyze_correctness_only_vs_performance_claim`: verifies that a correctness-only `ANALYZE` claim returns `SUPPORTED` while keeping recommendation `NEEDS_REVIEW` when `improved != 1`.
+  - `test_live_modes.py::test_each_action_through_each_mode`: checks persisted `SANDBOX_RUN` evidence for `analyze_table` and asserts `VERIFIED` only when `improved == 1` on target and holdout, else `NEEDS_REVIEW` / `QUARANTINED`.
 - **Follow-up improvement for a future contract/fixture revision (v2):** add a distinct `STATISTICS_REFRESHED` claim predicate separate from `PERFORMANCE`, and consider an `analyze` fixture/query pair where stale statistics actually flip the plan on SQLite 3.49+.

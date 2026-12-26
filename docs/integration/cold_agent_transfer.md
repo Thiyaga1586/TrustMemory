@@ -1,8 +1,38 @@
-# Isolated Cold-Start Alpha-to-Beta Transfer Report
+# Cold-Start Alpha-to-Beta Transfer Report
 
 Date: 2026-12-26 · Environment: Windows AMD64, Python 3.13.5, SQLite `3.49.1`
 
-## Script & Output Bundle
+## 1. Live Groq Cold-Start Transfer (`http://localhost:8011`) — PASSED
+
+Executed against the user's running `scripts/launch_groq.py` backend with **all four dependencies `LIVE` (`is_simulated: false`)** and **completely empty initial memory** (`alpha_episodes_before = 0`, `beta_episodes_before = 0`, `lessons_before = 0`).
+
+- Output bundle: `data/evaluation/live-groq-cold-transfer/` (`initial_state.json`, `alpha_run.json`, `beta_starter_pack.json`, `beta_run.json`, `negative_cases.json`, `summary.json`)
+- **Alpha (`Mode 2`, `agent_alpha`, `fixture_sqlite_orders_v1`):**
+  - HTTP `200`, `COMPLETED` / **`VERIFIED`** (`4053.9 ms`)
+  - Provider: **`groq`**, Model: **`openai/gpt-oss-120b`**, Mode: **`LIVE`**, `repair_attempts: 0`, `2` calls
+  - Executed `create_index` (`simulated: false`): **`13.54x` speedup** (`1.3842ms` → `0.1022ms`), `correct: 1.0`, `improved: 1.0`, `plan_changed: 1.0`, `write_overhead_ratio: 1.431`
+  - Verification: `verification_dd4306baa53e4da1ada337e218e0fc5c` (`is_simulated: false`), **3/3 claims `SUPPORTED`**
+  - Admitted lesson: **`lesson_2fbf6fdb049d47878cb0c3daa98282a9` v1**
+- **Beta cold-start check:** `beta_episodes_before_beta = 0` (verified via `GET /api/v1/memory/episodes?agent_id=agent_beta`)
+- **Beta (`Mode 2`, `agent_beta`, `fixture_sqlite_orders_v1`):**
+  - HTTP `200`, `COMPLETED` / **`VERIFIED`** (`5831.3 ms`)
+  - Provider: **`groq`**, Model: **`openai/gpt-oss-20b`**, Mode: **`LIVE`**, `repair_attempts: 0`, `2` calls *(demonstrates automatic live `LiveFallbackProvider` failover from `120b` → `20b`!)*
+  - Retrieved `starter_pack_agent_beta_f1bf9a83119f2365` (`memory_mode: LIVE`, `is_simulated: false`)
+  - `memory_usage.status`: **`APPLIED`** (`retrieved_count: 1`, `applied_lesson_id: lesson_2fbf6fdb049d47878cb0c3daa98282a9`, version `1`)
+  - Executed `create_index` (`simulated: false`): **`9.06x` speedup** (`1.6436ms` → `0.1815ms`), `correct: 1.0`, `improved: 1.0`, `plan_changed: 1.0`, `write_overhead_ratio: 2.262`
+  - Outcome feedback: **`IMPROVED`** persisted for `lesson_2fbf6fdb049d47878cb0c3daa98282a9`
+  - Verification: `verification_6fb3f27eb7374275a9006bc927a8649c` (`is_simulated: false`), **3/3 claims `SUPPORTED`**
+- **Positive & Negative `POST /api/v1/memory/starter-packs` checks (all HTTP `200`):**
+  - Compatible task: retrieved `lesson_2fbf6fdb049d47878cb0c3daa98282a9` v1 (`VERIFIED`)
+  - `wrong_engine` (`POSTGRESQL`): `0` lessons (`excluded: true`)
+  - `wrong_workload` (`WRITE_HEAVY`): `0` lessons (`excluded: true`)
+  - `wrong_fixture` (`fixture_sqlite_write_v1`): `0` lessons (`excluded: true`)
+  - `wrong_table` (`["other_table"]`): `0` lessons (`excluded: true`)
+  - `wrong_version` (`3.20.0`): `0` lessons (`excluded: true`)
+
+---
+
+## 2. Offline Isolated Script Run (`scripts/cold_transfer_experiment.py`) — PASSED
 
 - Script: `scripts/cold_transfer_experiment.py`
 - Isolated workspace: `data/evaluation/live-cold-transfer/` (fresh `memory.sqlite3` + `evidence.sqlite3`; default `data/memory/` and `data/verification/` untouched)

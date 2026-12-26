@@ -4,10 +4,11 @@ Date: 2026-12-26 · Branch: `integration/backend-final-integration`
 
 ## External Blockers (`BLOCKED BY EXTERNAL DEPENDENCY`)
 
-1. **Live Groq API testing (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`):** No `.env` file, `LLM_API_KEY`, or `GROQ_API_KEY` is configured in this environment. The existing `data/live-matrix-final/` results are from the committed Member 3 handover (`e268027`), not re-executed in this run.
-2. **Local Ollama `qwen3.5:9b` fallback:** Ollama CLI is installed (`C:\Users\Thiyaga\AppData\Local\Programs\Ollama\ollama.exe`), but the local server at `http://127.0.0.1:11434` was unreachable during audit. No large model download was triggered. Live local 9B inference remains unverified.
-3. **Uncommitted `feat/integrated-experience` branch:** Referenced in `docs/handover/TrustMemory_Handover_Review.md`, but absent from fetched GitHub remotes and this local repository. Only committed history up to `e268027` was available.
-4. **Optional neural sentence-transformer embeddings:** `SentenceTransformerProvider` (`backend/app/memory/retrieval/embeddings.py`) exists with `local_files_only=True`, but no pretrained checkpoint is installed or validated. Default retrieval uses BM25/FTS5 + the handcrafted `DomainEmbeddingProvider` (`trustmemory-domain-concepts-v1`), **not** a trained neural model.
+1. **Local Ollama `qwen3.5:9b` fallback:** Ollama CLI is installed (`C:\Users\Thiyaga\AppData\Local\Programs\Ollama\ollama.exe`), but the local server at `http://127.0.0.1:11434` was unreachable during audit. No large model download was triggered. Live local 9B inference remains unverified.
+2. **Uncommitted `feat/integrated-experience` branch:** Referenced in `docs/handover/TrustMemory_Handover_Review.md`, but absent from fetched GitHub remotes and this local repository. Only committed history up to `e268027` was available.
+3. **Optional neural sentence-transformer embeddings:** `SentenceTransformerProvider` (`backend/app/memory/retrieval/embeddings.py`) exists with `local_files_only=True`, but no pretrained checkpoint is installed or validated. Default retrieval uses BM25/FTS5 + the handcrafted `DomainEmbeddingProvider` (`trustmemory-domain-concepts-v1`), **not** a trained neural model.
+
+*(Note: Live Groq integration is **no longer blocked** — verified end-to-end against `http://localhost:8011` with both `openai/gpt-oss-120b` and automatic fallback to `openai/gpt-oss-20b`. See `docs/integration/cold_agent_transfer.md`.)*
 
 ## Technical Limitations (`IMPLEMENTED WITH DOCUMENTED LIMITATION`)
 

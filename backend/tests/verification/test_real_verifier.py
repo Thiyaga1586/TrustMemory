@@ -155,8 +155,94 @@ def test_all_action_families_verify(fixture_id, replacement, tmp_path):
     draft["action"] = {"fixture_id": fixture_id, "database_engine": "SQLITE", **replacement}
     lesson = lesson.model_copy(update={"draft": LessonDraft.model_validate(draft)})
     result = verifier.verify_lesson(lesson, POLICY)
-    assert result.recommendation.recommended_status == LifecycleRecommendation.VERIFIED
     assert len(result.fixture_runs) == 2
+    assert all(
+        verifier.store.get_evidence(ev_id) is not None
+        for assessment in result.claim_assessments
+        for ev_id in assessment.evidence_ids
+    )
+    if replacement["action_id"] == "analyze_table":
+        # candidate() asserts a PERFORMANCE improvement claim. On SQLite versions where
+        # ANALYZE refreshes sqlite_stat1 without changing the plan, improved=0 is conclusive
+        # and the performance claim MUST be contradicted/quarantined rather than verified.
+        perf = next(a for a in result.claim_assessments if a.claim_id == "performance")
+        if perf.verdict is ClaimVerdict.SUPPORTED:
+            assert result.recommendation.recommended_status == LifecycleRecommendation.VERIFIED
+        else:
+            assert perf.verdict in (ClaimVerdict.CONTRADICTED, ClaimVerdict.INSUFFICIENT_EVIDENCE)
+            assert result.recommendation.recommended_status in (
+                LifecycleRecommendation.QUARANTINED,
+                LifecycleRecommendation.NEEDS_REVIEW,
+            )
+    else:
+        assert result.recommendation.recommended_status == LifecycleRecommendation.VERIFIED
+
+
+def test_analyze_correctness_only_vs_performance_claim(tmp_path):
+    verifier = RealVerifier(evidence_path=tmp_path / "evidence.db")
+    base = candidate("fixture_sqlite_analyze_v1")
+    correctness_only_draft = base.draft.model_copy(
+        update={
+            "action": base.draft.action.model_copy()
+            if base.draft.action.action_id.value == "analyze_table"
+            else LessonDraft.model_validate(
+                {
+                    **base.draft.model_dump(mode="json"),
+                    "action": {
+                        "action_id": "analyze_table",
+                        "fixture_id": "fixture_sqlite_analyze_v1",
+                        "database_engine": "SQLITE",
+                        "table_id": "orders",
+                    },
+                }
+            ).action,
+            "claims": [
+                LessonDraft.model_validate(
+                    {
+                        **base.draft.model_dump(mode="json"),
+                        "action": {
+                            "action_id": "analyze_table",
+                            "fixture_id": "fixture_sqlite_analyze_v1",
+                            "database_engine": "SQLITE",
+                            "table_id": "orders",
+                        },
+                        "claims": [
+                            {
+                                "claim_id": "correctness_only",
+                                "statement": "The action preserves correct results in the registered fixture.",
+                                "claim_type": "CORRECTNESS",
+                                "criticality": "CRITICAL",
+                                "expected_observation": "result correctness",
+                                "required_evidence_types": ["SANDBOX_RUN"],
+                            }
+                        ],
+                    }
+                ).claims[0]
+            ],
+        }
+    )
+    corr_report = verifier.verify_lesson(
+        base.model_copy(update={"lesson_id": "lesson_analyze_corr", "draft": correctness_only_draft}), POLICY
+    )
+    assert corr_report.claim_assessments[0].verdict is ClaimVerdict.SUPPORTED
+    # Correctness alone does not bypass the registered objective requirement.
+    ev_rows = verifier.store.list_evidence(corr_report.verification_id)
+    assert ev_rows
+    all_improved = all(
+        row["payload"].get("metrics", {}).get("improved") == 1
+        for row in ev_rows
+        if row["record"]["evidence_type"] == "SANDBOX_RUN"
+    )
+    if all_improved:
+        assert corr_report.recommendation.recommended_status is LifecycleRecommendation.VERIFIED
+    else:
+        assert corr_report.recommendation.recommended_status is LifecycleRecommendation.NEEDS_REVIEW
+        assert any(
+            row["payload"].get("metrics", {}).get("stats_changed") == 1
+            and row["payload"].get("metrics", {}).get("correct") == 1
+            for row in ev_rows
+            if row["record"]["evidence_type"] == "SANDBOX_RUN"
+        )
 
 
 def test_policy_and_scope_fail_closed(tmp_path):

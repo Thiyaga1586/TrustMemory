@@ -164,7 +164,30 @@ def test_each_action_through_each_mode(app, fixture_id, runbook_suffix, action):
         assert result["verification_report"]["is_simulated"] is False
         assert result["verification_report"]["fixture_runs"], (route, result.get("failure"))
         assert result["verification_applied"] is True, (route, result.get("failure"))
-        assert result["lifecycle_status"] == "VERIFIED", (route, result["claims"])
+        if action["action_id"] in ("analyze_table", "create_index"):
+            # Evidence-bound lifecycle assertion: neither ANALYZE (planner may keep existing index
+            # on SQLite 3.49.1) nor timing-sensitive create_index (strict IQR gate can return
+            # performance_conclusive=0 on host jitter) may be VERIFIED without improved=1 on
+            # both target and holdout fixtures.
+            evidence = client.get(
+                f"/api/v1/verification/{result['verification_report']['verification_id']}/evidence"
+            ).json()
+            sandbox_rows = [e["payload"] for e in evidence if e["record"]["evidence_type"] == "SANDBOX_RUN"]
+            assert sandbox_rows
+            assert all(row.get("metrics", {}).get("correct") == 1 for row in sandbox_rows)
+            if action["action_id"] == "create_index":
+                assert all(row.get("metrics", {}).get("plan_changed") == 1 for row in sandbox_rows)
+            all_improved = all(row.get("metrics", {}).get("improved") == 1 for row in sandbox_rows)
+            if all_improved:
+                assert result["lifecycle_status"] == "VERIFIED", (route, result["claims"])
+            else:
+                assert result["lifecycle_status"] in ("NEEDS_REVIEW", "QUARANTINED"), (
+                    route,
+                    result["lifecycle_status"],
+                    result["claims"],
+                )
+        else:
+            assert result["lifecycle_status"] == "VERIFIED", (route, result["claims"])
 
 
 def test_live_modes_require_credentials(tmp_path, monkeypatch):

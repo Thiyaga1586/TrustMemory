@@ -11,13 +11,15 @@ Host: Windows AMD64, Python 3.13.5, SQLite `3.49.1`, Node v24.4.1, npm 11.17.0
 | Member 2 memory | `pytest backend/tests/memory -ra` | **488 passed**, 0 failed, 2 warnings (145.19s) | `0` | Includes persistence, FTS5, retrieval, lifecycle, trust, conflicts, API security |
 | Member 3 verification (initial parallel run) | `pytest backend/tests/verification -ra` | 56 passed, **9 failed**, 2 warnings (110.21s) | `1` | 5 `analyze_table` SQLite 3.49.1 planner failures + 4 `create_index` timing failures from concurrent CPU contention |
 | Targeted verification + new hardening (sequential) | `pytest backend/tests/verification/{test_integration_hardening.py,test_sqlite_sandbox.py::test_index_improves_selective_read,test_real_verifier.py::test_real_verifier_persists_target_and_holdout,test_live_modes.py::test_all_three_live_modes_and_cold_transfer,test_live_modes.py::test_reverification_idempotency_and_conflict,test_guided_demo.py} -ra` | **9 passed**, 0 failed, 1 warning (5.61s) | `0` | Confirms `create_index`, live modes, cold transfer, reverification, guided demo, CORS auth headers, and restart persistence all pass when run without CPU contention |
-| Member 3 evaluation (before coordinator timeout fix) | `pytest backend/tests/evaluation -ra` | 4 passed, **3 errors** (346.78s) | `1` | Concurrent caller timed out at 120s on `.coordinator.sqlite3` (`timeout` raised to `600s` in `backend/app/evaluation/service.py`) |
+| Member 3 evaluation (sequential, after `timeout=600` fix) | `pytest backend/tests/evaluation -ra` | **7 passed**, 0 failed, 1 warning (243.11s) | `0` | Coordinator timeout fix verified |
+| **Complete backend suite (sequential)** | `pytest backend/tests -ra` | **776 passed**, 0 failed, 3 warnings (209.00s) | `0` | Zero failures after evidence-bound `ANALYZE` & `create_index` test repairs and new regression tests |
+| Live Groq cold-start Alpha-to-Beta transfer | HTTP against `http://localhost:8011` (`scripts/launch_groq.py`) | **Passed** (`alpha`: `openai/gpt-oss-120b`, `beta`: `openai/gpt-oss-20b`, `5/5` negative checks HTTP 200 excluded) | `0` | See `docs/integration/cold_agent_transfer.md` |
 | Frontend unit tests | `node --test frontend/tests/experience/examples.test.ts frontend/tests/memory/conflictFormat.test.ts frontend/tests/memory/format.test.ts` | **19 passed**, 0 failed (1.68s) | `0` | All 3 test files green |
 | Frontend production build | `npm --prefix frontend run build` | **Passed** (`tsc -b && vite build`, 69 modules, 3.53s) | `0` | Built `index.html`, `knowledge.html`, `conflicts.html` |
 | Isolated cold-start Alpha-to-Beta transfer | `python scripts/cold_transfer_experiment.py --output data/evaluation/live-cold-transfer` | **Passed** (11s) | `0` | Real SQLite M2+M3, `FAKE` provider; 7/7 negative cases passed; restart verified |
 | Standalone deterministic benchmark reproduction | `python -m backend.app.evaluation --output data/evaluation/repro-2026-12-26 --idempotency-key repro-win-20261226` | **Passed** (4m49s) | `0` | Output: `data/evaluation/repro-2026-12-26/benchmark_3716bf463f56b523b084be227db91fae/` |
 
-*(Note: A single full `pytest backend/tests` run was cancelled after noticing parallel SQLite CPU contention and `timeout=120` in `service.py`. The `772 passed` figure in `docs/handover/TrustMemory_Handover_Review.md` is a prior macOS handover result, not re-claimed here.)*
+*(Note: Earlier `772 passed` in `docs/handover/TrustMemory_Handover_Review.md` was a prior macOS handover figure; **`776 passed, 3 warnings in 209.00s`** is the live sequential Windows AMD64 result on this branch.)*
 
 ## Reproduced Deterministic Benchmark vs Prior Handover
 
@@ -67,4 +69,9 @@ Dataset: `ps12-v1.0.0` (`SHA-256: 2b420e7a7c531a53458fd998db3f88f755ec17bd698332
 
 ## Live Model Runs
 
-No live Groq / Ollama run was executed in this session (no `LLM_API_KEY` set; Ollama server unreachable). Prior committed live matrix remains preserved at `data/live-matrix-final/`.
+A fresh **live Groq cold-start Alpha-to-Beta transfer** was executed against the user's running `scripts/launch_groq.py` backend at `http://localhost:8011` (`0` Alpha episodes, `0` Beta episodes, `0` lessons initially; all four dependencies `LIVE`, `is_simulated=false`):
+- Alpha (`groq` / `openai/gpt-oss-120b` / `LIVE`): `create_index` → `13.54x` speedup → `3/3` claims `SUPPORTED` → `VERIFIED` (`lesson_2fbf6fdb049d47878cb0c3daa98282a9` v1).
+- Cold Beta (`groq` / `openai/gpt-oss-20b` / `LIVE` via automatic fallback, `0` private episodes at entry): retrieved exact Alpha lesson → `APPLIED` → `9.06x` speedup → `outcome_feedback = IMPROVED` → `VERIFIED`.
+- Positive `starter-packs` check returned HTTP `200` with `lesson_2fbf6fdb049d47878cb0c3daa98282a9` v1; all 5 negative checks (`wrong_engine`, `wrong_workload`, `wrong_fixture`, `wrong_table`, `wrong_version`) returned HTTP `200` with `0` lessons.
+- Prior committed 12-case live matrix remains preserved at `data/live-matrix-final/`.
+- Local Ollama `qwen3.5:9b` remains unverified (server unreachable on `127.0.0.1:11434`).
