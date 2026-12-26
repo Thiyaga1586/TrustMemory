@@ -1027,19 +1027,25 @@ class ModeService:
 
             if self.lineage_store is not None:
                 try:
+                    applied_key = (applied_result.lesson.lesson_id, applied_result.lesson.version)
                     self.lineage_store.record_decision(
                         decision_id=safe_identifier("dec_", run_id),
-                        lesson_id=applied_result.lesson.lesson_id,
-                        lesson_version=applied_result.lesson.version,
+                        lesson_id=applied_key[0],
+                        lesson_version=applied_key[1],
                         agent_id=profile.agent_id,
                         task_id=task.task_id,
                         outcome=outcome_type.value,
                         external_effect_reversible=True,
                     )
                     limitations.append(
-                        f"lesson_applied:{applied_result.lesson.lesson_id}@v{applied_result.lesson.version}"
-                        f":delivery={gate_delivery_receipts.get((applied_result.lesson.lesson_id, applied_result.lesson.version), 'direct')}"
+                        f"lesson_applied:{applied_key[0]}@v{applied_key[1]}"
+                        f":delivery={gate_delivery_receipts.get(applied_key, 'direct')}"
                     )
+                    for delivered_key, dlv_id in gate_delivery_receipts.items():
+                        if delivered_key != applied_key and len(limitations) < 19:
+                            limitations.append(
+                                f"lesson_unused:{delivered_key[0]}@v{delivered_key[1]}:delivery={dlv_id}:not_applied"
+                            )
                 except Exception as exc:
                     limitations.append(f"lineage_decision_receipt_error:{type(exc).__name__}")
 

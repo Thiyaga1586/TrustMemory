@@ -37,6 +37,7 @@ from backend.app.transfer import (
 )
 from backend.app.verification.fixtures import QUERY_ID, get_fixture
 from backend.app.verification.service import RealVerifier
+from backend.tests.transfer._helpers import make_verified_lesson
 
 POLICY = "verification-policy-2026.1"
 
@@ -126,10 +127,8 @@ def _setup(tmp_path):
 
 
 def test_missing_contract_and_unknown_fields_never_wildcard(tmp_path) -> None:
-    _, mem, ver, _, _ = _setup(tmp_path)
-    cand = mem.publish_candidate(_draft(), "k_missing")
-    rep = ver.verify_lesson(cand, POLICY)
-    lesson = mem.apply_verification_report(rep)
+    _, mem, _, _, _ = _setup(tmp_path)
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(), "k_missing")
 
     # Missing contract -> ABSTAIN (not treated as universally applicable).
     dec, _, _, unknown, _ = evaluate_applicability(None, _task(), lifecycle_status=lesson.lifecycle_status)
@@ -137,7 +136,7 @@ def test_missing_contract_and_unknown_fields_never_wildcard(tmp_path) -> None:
     assert "applicability_contract=missing" in unknown
 
     # Contract with unknown workload -> PROBE_REQUIRED when probing allowed, ABSTAIN when disabled.
-    contract = build_applicability_contract(lesson, rep, ver.store.list_evidence(rep.verification_id))
+    contract = build_applicability_contract(lesson, rep, ev_rows)
     unknown_scope = contract.validated_scope.model_copy(update={"workload_type": "unknown"})
     unknown_contract = contract.model_copy(update={"validated_scope": unknown_scope})
 
@@ -154,11 +153,9 @@ def test_missing_contract_and_unknown_fields_never_wildcard(tmp_path) -> None:
 
 
 def test_mismatched_engine_workload_and_table_are_rejected(tmp_path) -> None:
-    _, mem, ver, _, _ = _setup(tmp_path)
-    cand = mem.publish_candidate(_draft(), "k_mismatch")
-    rep = ver.verify_lesson(cand, POLICY)
-    lesson = mem.apply_verification_report(rep)
-    contract = build_applicability_contract(lesson, rep, ver.store.list_evidence(rep.verification_id))
+    _, mem, _, _, _ = _setup(tmp_path)
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(), "k_mismatch")
+    contract = build_applicability_contract(lesson, rep, ev_rows)
 
     d_eng, _, mis_eng, _, _ = evaluate_applicability(
         contract, _task(database_engine=DatabaseEngine.POSTGRESQL), lifecycle_status=lesson.lifecycle_status
@@ -179,11 +176,9 @@ def test_mismatched_engine_workload_and_table_are_rejected(tmp_path) -> None:
 
 
 def test_correctness_only_contract_rejected_for_performance_transfer(tmp_path) -> None:
-    _, mem, ver, _, _ = _setup(tmp_path)
-    cand = mem.publish_candidate(_draft(), "k_corr_only")
-    rep = ver.verify_lesson(cand, POLICY)
-    lesson = mem.apply_verification_report(rep)
-    contract = build_applicability_contract(lesson, rep, ver.store.list_evidence(rep.verification_id))
+    _, mem, _, _, _ = _setup(tmp_path)
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(), "k_corr_only", performance_improved=False)
+    contract = build_applicability_contract(lesson, rep, ev_rows)
     no_perf = contract.model_copy(
         update={"evidence": contract.evidence.model_copy(update={"performance_improved": False})}
     )
@@ -196,10 +191,8 @@ def test_correctness_only_contract_rejected_for_performance_transfer(tmp_path) -
 
 def test_near_boundary_probe_executes_isolated_sandbox_and_persists_trace(tmp_path) -> None:
     _, mem, ver, store, gate = _setup(tmp_path)
-    cand = mem.publish_candidate(_draft("fixture_sqlite_orders_v1"), "k_probe")
-    rep = ver.verify_lesson(cand, POLICY)
-    lesson = mem.apply_verification_report(rep)
-    contract = build_applicability_contract(lesson, rep, ver.store.list_evidence(rep.verification_id))
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft("fixture_sqlite_orders_v1"), "k_probe")
+    contract = build_applicability_contract(lesson, rep, ev_rows)
     store.save_contract(contract)
 
     # Without probing -> stays PROBE_REQUIRED (never directly applied blindly!).
@@ -229,14 +222,10 @@ def test_near_boundary_probe_executes_isolated_sandbox_and_persists_trace(tmp_pa
 
 
 def test_lineage_complete_recovery_blocks_derived_zombie_and_measures_closure(tmp_path) -> None:
-    svc, mem, ver, store, gate = _setup(tmp_path)
-    parent = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(run_id="r_p"), "k_p"), POLICY)
-    )
-    child = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(run_id="r_c"), "k_c"), POLICY)
-    )
-    contract = build_applicability_contract(child, ver.store.get_report(child.verification_id), [])
+    svc, mem, _, store, gate = _setup(tmp_path)
+    parent, _, _ = make_verified_lesson(mem, _draft(run_id="r_p"), "k_p")
+    child, rep_c, ev_c = make_verified_lesson(mem, _draft(run_id="r_c"), "k_c")
+    contract = build_applicability_contract(child, rep_c, ev_c)
     store.save_contract(contract)
 
     store.record_derivation(
@@ -323,10 +312,9 @@ def test_transfer_api_endpoints_end_to_end(tmp_path, monkeypatch) -> None:
     )
     client = TestClient(app)
     mem = app.state.container.memory
-    ver = app.state.container.verifier
-    lesson = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(), "k_api"), POLICY)
-    )
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(), "k_api")
+    app.state.lineage_store = LineageStore(tmp_path / "memory.sqlite3.transfer.sqlite3")
+    app.state.lineage_store.save_contract(build_applicability_contract(lesson, rep, ev_rows))
     eval_resp = client.post(
         "/api/v1/transfer/evaluate",
         json={"lesson_id": lesson.lesson_id, "receiving_agent_id": "agent_beta", "task": _task().model_dump(mode="json")},

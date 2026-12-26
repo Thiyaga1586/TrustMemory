@@ -33,11 +33,13 @@ from backend.app.main import create_app
 from backend.app.memory.api.services import MemoryServices
 from backend.app.memory.db import MemoryDatabase, MemoryDatabaseSettings, MemoryDatabaseBusyError
 from backend.app.orchestration.dependency_container import build_container
+from backend.app.transfer.applicability import build_applicability_contract
 from backend.app.transfer.candidates import authorize_starter_pack, discover_gate_candidates
 from backend.app.transfer.contracts import TransferDecision
 from backend.app.transfer.lineage import LineageStore
 from backend.app.verification.fixtures import QUERY_ID, get_fixture
 from backend.app.verification.service import RealVerifier
+from backend.tests.transfer._helpers import make_verified_lesson
 
 POLICY = "verification-policy-2026.1"
 
@@ -245,9 +247,7 @@ def test_mode2_revoked_pending_sync_quarantined_and_missing_contract_fail_closed
     app, client, svc, mem, ver, store, delivered = _make_app(tmp_path, monkeypatch)
 
     # Verified lesson with NO saved contract and NO report in verifier store -> ABSTAIN.
-    l_nocontract = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(run_id="r_nc"), "k_nc"), POLICY)
-    )
+    l_nocontract, _, _ = make_verified_lesson(mem, _draft(run_id="r_nc"), "k_nc")
     real_get_report = ver.store.get_report
     ver.store.get_report = lambda _vid: None
     nc_resp = client.post(
@@ -309,15 +309,17 @@ def test_mode2_revoked_pending_sync_quarantined_and_missing_contract_fail_closed
 
 def test_mode2_gate_exception_multiple_candidates_and_private_scope(tmp_path, monkeypatch) -> None:
     app, client, svc, mem, ver, store, delivered = _make_app(tmp_path, monkeypatch)
-    good = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft("fixture_sqlite_orders_v1", run_id="r_good", title="Good orders index"), "k_good"), POLICY)
+    good, rep_g, ev_g = make_verified_lesson(
+        mem, _draft("fixture_sqlite_orders_v1", run_id="r_good", title="Good orders index"), "k_good"
     )
-    bad_near = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft("fixture_sqlite_orders_holdout_v1", run_id="r_bad", title="Holdout orders index"), "k_bad"), POLICY)
+    bad_near, rep_b, ev_b = make_verified_lesson(
+        mem, _draft("fixture_sqlite_orders_holdout_v1", run_id="r_bad", title="Holdout orders index"), "k_bad"
     )
-    own_same_agent = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft("fixture_sqlite_orders_v1", run_id="r_own", source_agent_id="agent_beta", title="Beta own lesson"), "k_own"), POLICY)
+    own_same_agent, _, _ = make_verified_lesson(
+        mem, _draft("fixture_sqlite_orders_v1", run_id="r_own", source_agent_id="agent_beta", title="Beta own lesson"), "k_own"
     )
+    store.save_contract(build_applicability_contract(good, rep_g, ev_g))
+    store.save_contract(build_applicability_contract(bad_near, rep_b, ev_b))
 
     # Own same-agent lesson is NOT discovered as cross-agent near-miss candidate.
     task_wh = _task("fixture_sqlite_write_v1", "t_own_check")
@@ -370,13 +372,10 @@ def test_mode2_gate_exception_multiple_candidates_and_private_scope(tmp_path, mo
 
 def test_mode2_holdout_probe_never_widens_global_contract(tmp_path, monkeypatch) -> None:
     app, client, svc, mem, ver, store, delivered = _make_app(tmp_path, monkeypatch)
-    alpha = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft("fixture_sqlite_orders_v1", run_id="r_hold_src"), "k_hs"), POLICY)
+    alpha, report, ev_rows = make_verified_lesson(
+        mem, _draft("fixture_sqlite_orders_v1", run_id="r_hold_src"), "k_hs"
     )
-    report = ver.store.get_report(alpha.verification_id)
-    from backend.app.transfer.applicability import build_applicability_contract
-
-    contract = build_applicability_contract(alpha, report, ver.store.list_evidence(report.verification_id))
+    contract = build_applicability_contract(alpha, report, ev_rows)
     store.save_contract(contract)
     before_json = store.get_contract(alpha.lesson_id, alpha.version).model_dump_json()
 

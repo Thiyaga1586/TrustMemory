@@ -41,6 +41,7 @@ from backend.app.transfer import (
 from backend.app.transfer.applicability import task_fingerprint
 from backend.app.verification.fixtures import QUERY_ID, get_fixture
 from backend.app.verification.service import RealVerifier
+from backend.tests.transfer._helpers import make_verified_lesson
 
 POLICY = "verification-policy-2026.1"
 
@@ -139,12 +140,8 @@ class _StubSandbox:
 
 def test_probe_binds_exact_context_and_never_widens_contract(tmp_path) -> None:
     _, mem, ver, store, gate = _setup(tmp_path)
-    lesson = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(), "k_scope_bind"), POLICY)
-    )
-    contract = build_applicability_contract(
-        lesson, ver.store.get_report(lesson.verification_id), ver.store.list_evidence(lesson.verification_id)
-    )
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(), "k_scope_bind")
+    contract = build_applicability_contract(lesson, rep, ev_rows)
     store.save_contract(contract)
     before_json = store.get_contract(lesson.lesson_id, lesson.version).model_dump_json()
 
@@ -185,13 +182,9 @@ def test_probe_binds_exact_context_and_never_widens_contract(tmp_path) -> None:
 
 
 def test_inconclusive_and_excess_write_overhead_probes_abstain_without_mutating_status(tmp_path) -> None:
-    _, mem, ver, store, gate = _setup(tmp_path)
-    lesson = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(), "k_inconc"), POLICY)
-    )
-    contract = build_applicability_contract(
-        lesson, ver.store.get_report(lesson.verification_id), ver.store.list_evidence(lesson.verification_id)
-    )
+    _, mem, _, store, gate = _setup(tmp_path)
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(), "k_inconc")
+    contract = build_applicability_contract(lesson, rep, ev_rows)
     store.save_contract(contract)
     holdout_task = _task("fixture_sqlite_orders_holdout_v1", "t_holdout_inconc")
 
@@ -242,13 +235,9 @@ def test_inconclusive_and_excess_write_overhead_probes_abstain_without_mutating_
 
 
 def test_sidecar_failure_recovery_and_pending_sync_fail_closed(tmp_path) -> None:
-    svc, mem, ver, store, gate = _setup(tmp_path)
-    lesson = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(run_id="run_sync"), "k_sync"), POLICY)
-    )
-    contract = build_applicability_contract(
-        lesson, ver.store.get_report(lesson.verification_id), ver.store.list_evidence(lesson.verification_id)
-    )
+    svc, mem, _, store, gate = _setup(tmp_path)
+    lesson, rep, ev_rows = make_verified_lesson(mem, _draft(run_id="run_sync"), "k_sync")
+    contract = build_applicability_contract(lesson, rep, ev_rows)
     store.save_contract(contract)
     delivery_id = store.record_delivery(
         lesson_id=lesson.lesson_id, lesson_version=lesson.version, agent_id="agent_beta", pack_id="pack_sync"
@@ -293,9 +282,7 @@ def test_sidecar_failure_recovery_and_pending_sync_fail_closed(tmp_path) -> None
     assert mem.get_lesson(lesson.lesson_id, lesson.version).lifecycle_status is LessonLifecycleStatus.QUARANTINED
 
     # Sidecar-only call (no memory service) never overclaims state_closure=1.0.
-    other = mem.apply_verification_report(
-        ver.verify_lesson(mem.publish_candidate(_draft(run_id="run_sidecar_only"), "k_so"), POLICY)
-    )
+    other, _, _ = make_verified_lesson(mem, _draft(run_id="run_sidecar_only"), "k_so")
     so_report = store.revoke_and_recover(
         source_lesson_id=other.lesson_id,
         source_version=other.version,
@@ -307,11 +294,11 @@ def test_sidecar_failure_recovery_and_pending_sync_fail_closed(tmp_path) -> None
 
 
 def test_multilevel_lineage_cycle_safe_and_idempotent_concurrent_revocation(tmp_path) -> None:
-    svc, mem, ver, store, gate = _setup(tmp_path)
-    g = mem.apply_verification_report(ver.verify_lesson(mem.publish_candidate(_draft(run_id="r_gp"), "k_gp"), POLICY))
-    p = mem.apply_verification_report(ver.verify_lesson(mem.publish_candidate(_draft(run_id="r_pa"), "k_pa"), POLICY))
-    c = mem.apply_verification_report(ver.verify_lesson(mem.publish_candidate(_draft(run_id="r_ch"), "k_ch"), POLICY))
-    c_contract = build_applicability_contract(c, ver.store.get_report(c.verification_id), [])
+    svc, mem, _, store, gate = _setup(tmp_path)
+    g, _, _ = make_verified_lesson(mem, _draft(run_id="r_gp"), "k_gp")
+    p, _, _ = make_verified_lesson(mem, _draft(run_id="r_pa"), "k_pa")
+    c, rep_c, ev_c = make_verified_lesson(mem, _draft(run_id="r_ch"), "k_ch")
+    c_contract = build_applicability_contract(c, rep_c, ev_c)
     store.save_contract(c_contract)
 
     # 3-level chain + cycle back to grandparent (BFS must terminate cleanly).
@@ -404,8 +391,12 @@ def test_http_routing_auth_errors_and_sidecar_path_alignment(tmp_path, monkeypat
     agent_headers = {"Authorization": f"Bearer {agent_token}"}
     verifier_headers = {"Authorization": f"Bearer {verifier_token}"}
 
-    parent = mem.apply_verification_report(ver.verify_lesson(mem.publish_candidate(_draft(run_id="h_p"), "k_hp"), POLICY))
-    child = mem.apply_verification_report(ver.verify_lesson(mem.publish_candidate(_draft(run_id="h_c"), "k_hc"), POLICY))
+    from backend.app.transfer.applicability import build_applicability_contract
+
+    parent, rep_p, ev_p = make_verified_lesson(mem, _draft(run_id="h_p"), "k_hp")
+    child, rep_c, ev_c = make_verified_lesson(mem, _draft(run_id="h_c"), "k_hc")
+    app.state.lineage_store.save_contract(build_applicability_contract(parent, rep_p, ev_p))
+    app.state.lineage_store.save_contract(build_applicability_contract(child, rep_c, ev_c))
 
     # 1. Missing auth -> 401; secret never leaked.
     unauth = client.get("/api/v1/transfer/decisions")
