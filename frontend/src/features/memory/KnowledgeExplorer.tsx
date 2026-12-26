@@ -12,7 +12,7 @@ import type { LessonTier, LifecycleStatus } from "./types";
 import { useRemote } from "./useRemote";
 import "./memory-polish.css";
 
-const PAGE_SIZES = [10, 25, 50, 100];
+const PAGE_SIZES = [5, 10, 25, 50, 100];
 
 interface Filters {
   q: string;
@@ -21,7 +21,7 @@ interface Filters {
   limit: number;
 }
 
-const EMPTY_FILTERS: Filters = { q: "", lifecycleStatus: "VERIFIED", memoryTier: "", limit: 25 };
+const EMPTY_FILTERS: Filters = { q: "", lifecycleStatus: "VERIFIED", memoryTier: "", limit: 5 };
 
 export function KnowledgeExplorer() {
   const [apiKey, setApiKey] = useState(() => apiKeyStore.get());
