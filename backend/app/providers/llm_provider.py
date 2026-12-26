@@ -152,7 +152,7 @@ class OpenAICompatibleProvider:
                 {
                     "role": "system",
                     "content": request.system_prompt + "\n\n" + JSON_OUTPUT_CONTRACT[request.expected_schema]
-                    + ("" if self._model_id in {"openai/gpt-oss-120b", "openai/gpt-oss-20b"} else
+                    + ("" if self._local_ollama or self._model_id in {"openai/gpt-oss-120b", "openai/gpt-oss-20b"} else
                        "\nThe complete response JSON Schema follows. All nested fields must conform.\n"
                        + json.dumps(RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema())),
                 },
@@ -183,6 +183,24 @@ class OpenAICompatibleProvider:
                 "name": request.expected_schema.value,
                 "schema": RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema(),
             }}
+        if self._local_ollama:
+            body["messages"][0]["content"] += " Keep explanations brief. Do not invent preconditions. If a material condition is unsupported, abstain."
+            if request.expected_schema is StructuredOutputSchema.EXTRACTION_RESPONSE:
+                task = request.user_payload.get("task_context", {})
+                positive = [f"fixture {task.get('fixture_id')} is available",
+                            f"query template is {task.get('query_template_id')}",
+                            f"database version is {task.get('database_version')}",
+                            f"workload profile is {task.get('workload_profile')}"]
+                avoid = [f"workload is not {task.get('workload_profile')}",
+                         f"database engine is not {task.get('database_engine')}",
+                         f"fixture is not {task.get('fixture_id')}"]
+                schema = body["response_format"]["json_schema"]["schema"]
+                for key, allowed in (("preconditions", positive), ("avoid_when", avoid)):
+                    schema["properties"][key]["items"] = {"type": "string", "enum": allowed}
+                scope = schema.get("$defs", {}).get("LessonScope", {}).get("properties", {})
+                for key, allowed in (("required_conditions", positive), ("avoid_conditions", avoid)):
+                    if key in scope:
+                        scope[key]["items"] = {"type": "string", "enum": allowed}
         max_attempts = max(0, min(request.max_retries, self._max_retries)) + 1
         timeout = min(request.timeout_seconds, self._timeout_seconds)
         last_error: ProviderCallError | None = None
