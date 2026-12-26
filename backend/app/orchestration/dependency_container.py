@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from backend.app.adapters.memory.live_memory_client import LiveMemoryAdapter
 from backend.app.adapters.memory.fake_memory_client import FakeMemoryAdapter
 from backend.app.adapters.verification.fake_verifier_client import FakeVerifierClient
 from backend.app.agents.extractor import ExperienceExtractor
@@ -24,6 +25,7 @@ from backend.app.ports.memory_port import MemoryPort
 from backend.app.ports.provider_port import ProviderPort
 from backend.app.ports.verifier_port import VerifierPort
 from backend.app.providers.factory import build_provider
+from backend.app.transfer.lineage import LineageStore
 
 from .agent_handoff import AgentHandoffService
 from .modes import ModeService
@@ -46,6 +48,7 @@ class DependencyContainer:
     mode_service: ModeService
     run_manager: RunManager
     handoff: AgentHandoffService
+    lineage_store: LineageStore | None = None
 
     def dependencies(self) -> list:
         """Descriptors for every dependency actually wired into the container."""
@@ -68,6 +71,7 @@ def build_container(
     memory: MemoryPort | None = None,
     verifier: VerifierPort | None = None,
     registry: AgentRegistry | None = None,
+    lineage_store: LineageStore | None = None,
 ) -> DependencyContainer:
     """Build the dependency graph. Never falls back from live to fake."""
     registry = registry or AgentRegistry.with_builtin_agents()
@@ -92,6 +96,10 @@ def build_container(
                 "outside production."
             )
 
+    if lineage_store is None and isinstance(memory, LiveMemoryAdapter):
+        db_path = str(memory.services.db.path)
+        lineage_store = LineageStore(f"{db_path}.transfer.sqlite3")
+
     runtime = AgentRuntime(
         provider=provider,
         registry=registry,
@@ -109,6 +117,7 @@ def build_container(
         runtime=runtime,
         extractor=extractor,
         pipeline=pipeline,
+        lineage_store=lineage_store,
     )
     run_manager = RunManager(max_entries=settings.run_store_max_entries)
     handoff = AgentHandoffService(registry=registry, mode_service=mode_service)
@@ -124,6 +133,7 @@ def build_container(
         mode_service=mode_service,
         run_manager=run_manager,
         handoff=handoff,
+        lineage_store=lineage_store,
     )
 
 

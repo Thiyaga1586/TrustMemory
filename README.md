@@ -306,22 +306,35 @@ node --test tests/memory/format.test.ts tests/memory/conflictFormat.test.ts
 
 ## Evidence-Bounded Collective Intelligence
 
-On branch `feat/evidence-bounded-transfer`, TrustMemory adds an additive, zero-migration
-transfer-safety layer (`backend/app/transfer/`, mounted at `/api/v1/transfer/*`) without
-modifying Member 2's checksummed SQLite migrations or weakening Member 3's verifier thresholds:
+TrustMemory's central principle is: **a lesson being `VERIFIED` does not mean it is universally
+applicable — it means its claims are supported within a specific evidence boundary.**
+
+On branch `feat/mode2-evidence-bounded-orchestration`, TrustMemory integrates an additive,
+zero-migration transfer-safety layer (`backend/app/transfer/`, mounted at `/api/v1/transfer/*`,
+and **wired directly into `ModeService.run_mode_2`**) without modifying Member 2's checksummed
+SQLite migrations, disabling strict retrieval, or weakening Member 3's verifier thresholds:
 
 1. **Verified Applicability Contracts** — explicit machine-readable validity envelopes
    (`engine`, `engine_version`, `fixture_id`, `workload_type`, `table_ids`, `query_template_id`,
    separated correctness vs. performance claims, explicit contraindications). Missing fields are
    represented as `unknown` and never act as wildcards.
-2. **Counterfactual Transfer Gate** — deterministic three-way router
-   (`DIRECT_TRANSFER` | `PROBE_REQUIRED` | `ABSTAIN`) that probes near-boundary transfers on an
-   isolated disposable SQLite copy before permitting reuse and persists every decision trace.
-3. **Lineage-Complete Recovery** — WAL-enabled SQLite sidecar
+2. **Two-Stage Gate-Aware Mode 2 Delivery** — Stage A (`discover_gate_candidates`) performs
+   bounded discovery of cross-agent `VERIFIED` lessons (excluding revoked, `pending_memory_sync`,
+   missing-verification, and same-agent lessons). Stage B (`authorize_starter_pack`) evaluates
+   every candidate through `CounterfactualTransferGate` (`DIRECT_TRANSFER` | `PROBE_REQUIRED` |
+   `ABSTAIN`). Rejected content **never** enters `AgentRuntime` or any LLM prompt; gate errors
+   fail closed.
+3. **Isolated Counterfactual Probing** — near-boundary transfers execute on a disposable SQLite
+   copy bound to `(lesson_id, lesson_version, task_fingerprint, workload, engine_version)` and
+   enforced against write-overhead budgets (`1.10x` write-heavy / `1.50x` read-heavy). Single
+   probes never widen the global contract.
+4. **Lineage-Complete Recovery** — WAL-enabled SQLite sidecar
    (`<memory_db_path>.transfer.sqlite3`) tracking `DERIVED_FROM`, `DELIVERED_TO`, and
-   `DECIDED_WITH` edges with BFS cascading revocation and `state_closure`, `holder_closure`,
-   and `decision_closure` ratios to block zombie retrieval.
-4. **Independence-Aware Evidence** — lineage-deduplicated corroboration so echoed/copied agent
+   `DECIDED_WITH` edges with cycle-safe BFS cascading revocation, `pending_memory_sync`
+   fail-closed reconciliation, and `state_closure`, `holder_closure`, and `decision_closure`
+   ratios. Unused delivered lessons are recorded explicitly as `lesson_unused` rather than
+   receiving fabricated `DECIDED_WITH` receipts.
+5. **Independence-Aware Evidence** — lineage-deduplicated corroboration so echoed/copied agent
    claims never count as independent verification.
 
 API endpoints under `/api/v1/transfer`: `POST /evaluate`, `GET /contracts/{lesson_id}`,
@@ -331,18 +344,43 @@ API endpoints under `/api/v1/transfer`: `POST /evaluate`, `GET /contracts/{lesso
 # Self-contained 4-part judge demo (real SQLite memory, verifier, sandbox & lineage recovery)
 .\.venv\Scripts\python.exe scripts/evidence_bounded_demo.py
 
-# Deterministic 8-scenario transfer-safety benchmark + 3 ablations
+# Mechanism suite (8 scenarios + 3 ablations, retrievability-based zombie check)
 .\.venv\Scripts\python.exe -m backend.app.evaluation.transfer_safety --output data/evaluation/transfer-safety-v1
 
-# Focused transfer-safety tests
+# Frozen PS12 4-policy population benchmark (576 executions, SHA-256 verified)
+.\.venv\Scripts\python.exe scripts/ps12_four_policy_benchmark.py --output data/evaluation/ps12-four-policy-repro
+
+# Focused deterministic transfer & Mode 2 gate tests
 .\.venv\Scripts\python.exe -m pytest backend/tests/transfer -ra
+
+# Fresh zero-episode live Groq Mode 2 test (enter key ONLY in local secure prompt)
+$env:MEMORY_DB_PATH = "data/memory/final_cold_mode2_18021.sqlite3"
+.\.venv\Scripts\python.exe scripts/launch_groq.py --port 18021
+# In a second terminal:
+.\.venv\Scripts\python.exe scripts/run_final_cold_groq_mode2.py
 ```
 
-See [novelty positioning](docs/research/novelty_positioning.md),
+**Summary of reported benchmarks (kept strictly separate):**
+- **8-scenario mechanism suite (`transfer_safety`):** `trustmemory_evidence_bounded` `8/8 (1.000)`,
+  `0` harmful, `0` zombies vs. `6/8` current (`1` zombie) and `2/8` unchecked (`3` harmful, `2`
+  zombies); removing contracts drops to `5/8`, removing probes to `7/8`, removing lineage
+  recovery to `7/8`.
+- **576-task frozen PS12 population benchmark (`ps12_v1.json`):** TrustMemory eliminates false
+  accepts (`0/12` vs. `12/12` unchecked) and cuts harmful retrieval (`0.0–1.5%` vs. `69.5%`
+  unchecked). Because Member 2 strict retrieval pre-filtered incompatible candidates, the gate
+  saw `0` probes and `0` abstentions here; task-success deltas (`97/144` vs. `94/144` current)
+  are not statistically significant.
+
+**Frontend note:** Branch `origin/feat/ui` contains parallel UI and Ollama updates branched
+from `3d033e0` and is preserved unmodified.
+
+See [final contribution summary](docs/research/final_contribution_summary.md),
+[novelty positioning](docs/research/novelty_positioning.md),
 [architecture](docs/architecture/evidence_bounded_transfer.md),
-[transfer-safety protocol](docs/evaluation/transfer_safety_protocol.md),
-[transfer-safety results](docs/evaluation/transfer_safety_results.md), and
-[demo guide](docs/demo/evidence_bounded_transfer_demo.md).
+[population benchmark comparison](docs/evaluation/population_benchmark_comparison.md),
+[transfer-safety results](docs/evaluation/transfer_safety_results.md),
+[live Mode 2 evidence](docs/evaluation/live_mode2_transfer_evidence.md), and
+[final judge demo script](docs/demo/final_judge_demo.md).
 
 ## Integration status and deployment requirements
 

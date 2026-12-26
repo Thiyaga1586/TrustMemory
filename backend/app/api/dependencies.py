@@ -45,7 +45,8 @@ def mode_service_for(container: DependencyContainer, provider_route: str):
         if not routes or routes[0][0] != "groq":
             raise ConfigError("The configured provider does not offer a Groq route.")
         return build_container(container.settings, provider=routes[0][2].with_retry_limit(2), memory=container.memory,
-                               verifier=container.verifier, registry=container.registry).mode_service
+                               verifier=container.verifier, registry=container.registry,
+                               lineage_store=container.lineage_store).mode_service
     implementation = container.provider.describe().implementation
     if provider_route == "auto" and implementation not in {"OllamaProvider", "LiveFallbackProvider"}:
         return container.mode_service
@@ -66,4 +67,5 @@ def mode_service_for(container: DependencyContainer, provider_route: str):
                                    for profile in container.registry.list_agents())
     settings = replace(container.settings, agent_timeout_seconds=300.0)
     return build_container(settings, provider=provider, memory=container.memory,
-                           verifier=container.verifier, registry=local_registry).mode_service
+                           verifier=container.verifier, registry=local_registry,
+                           lineage_store=container.lineage_store).mode_service

@@ -187,6 +187,8 @@ def create_app(
     )
     app.state.settings = settings
     app.state.container = container
+    if container.lineage_store is not None:
+        app.state.lineage_store = container.lineage_store
     if settings.dependency_mode == "live":
         from backend.app.adapters.memory.live_memory_client import LiveMemoryAdapter
         if isinstance(container.memory, LiveMemoryAdapter):
