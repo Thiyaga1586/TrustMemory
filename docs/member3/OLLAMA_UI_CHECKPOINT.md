@@ -1,0 +1,67 @@
+# Ollama and UI checkpoint
+
+## Completed
+
+Work is committed on `feat/butter-yellow-ui`. Nothing was pushed remotely.
+
+- Qwen3.5 9B finished downloading. Installed size is 7,639,229,431 bytes. Download digest is `d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911`.
+- Real local inference works through Ollama's native API, with thinking disabled and structured output validated by the existing contracts. Model responses are labelled `ollama`, `qwen3.5:9b`, LIVE, and non-simulated.
+- Added an explicit local-model selection in advanced experiment settings for all three modes, a non-secret availability endpoint, and a no-cloud-key launcher.
+- Preserved shared memory, real verification, specialist permissions, disabled-agent restrictions, and the automatic cloud-first fallback chain.
+- Local and fallback-capable mode flows have a bounded five-minute overall agent budget. Individual model calls remain capped at two minutes. Full local experiments measured roughly one to three minutes on this laptop.
+- Fixed malformed native-response handling and tested local model availability, server outage handling, and preservation of permissions.
+- Removed redundant technical footers, the default-verified hint, the small flow caption, and duplicate connection disclosures. Moved fixture row counts into advanced settings. Header connection settings remain available and support keyboard dismissal. Scope warnings, units, sample counts and evidence remain visible where relevant.
+
+## Verified results
+
+All four actions were tested through all three modes with the actual Qwen model and real SQLite services. Final results are recorded in `ollama-ui-checkpoint.json`.
+
+- 12/12 flows returned without a provider or orchestration failure.
+- Eight lessons were VERIFIED, three NEEDS_REVIEW, and one QUARANTINED. These are evidence-based lifecycle outcomes, not twelve claims of successful optimization. ANALYZE did not establish its proposed benefit in every case.
+- The initial index solve flow exceeded the old overall timeout. After the budget fix, the real frontend rerun passed, opened the evidence view, and produced a VERIFIED lesson in 131.52 seconds. Screenshot is `/tmp/trustmemory-ollama-live-result.png`.
+- Complete backend regression run passed with **773 tests** in 275.60 seconds. Eight subsequently added tests also passed in focused runs. A final combined run containing those additions was started but had not finished at this checkpoint.
+- Frontend unit tests: **19 passed**. TypeScript and production build passed.
+- Browser checks passed across **42 route/viewport combinations**, including 320, 390, 768, 1024, 1440 and 1920 widths. Twelve deterministic-provider workflows used real SQLite memory and verification. Full navigation tours, page-specific Help, animation replay, reduced motion, collapsed lessons and conflict layouts passed on desktop and phone.
+- Dedicated cleanup/settings/local-selection browser checks passed at 320, 390 and 1440 pixels.
+- Controlled benchmark reproduced **40/40 correct verification decisions**, **0/26 false acceptances**, and no service errors. Expanded population evaluation included 432 tasks. Task success remained tied at 119/144 for each regime. TrustMemory recorded 47/144 transfers and 0/95 harmful retrievals, compared with unchecked sharing's 16/144 transfers and 82/132 harmful retrievals. Cold-agent transfer was 5/9 versus 3/9 unchecked. This benchmark uses the deterministic planner, not the live Qwen model.
+
+## Still pending
+
+1. **Run the actual fallback smoke test.** `scripts/validate_ollama_fallback.py` is implemented and committed but has not been executed. It injects HTTP 429 for both hosted routes and delegates local requests to real Ollama. This verifies real local inference after simulated cloud failure, not actual Groq connectivity.
+2. **Collect the final combined regression result.** Its output is `/tmp/tm-all-final-781.txt`. The already completed 773-test run and focused new-test runs passed. Do not claim the final combined run passed until its final line is checked.
+3. **No fresh Groq connectivity test was completed in this phase.** Port 8011 was unresponsive when checked. The local preview uses the separate local-only backend, so no cloud key was required. If cloud validation is wanted, restore the user's Groq backend and test it separately without exposing its key.
+
+No further UI or local-inference implementation blocker is known from the completed checks. Arbitrary future prompts, sustained concurrent LLM load and every possible failure are not covered by these results. Local inference is considerably slower than hosted inference. Do not advertise guaranteed latency or universal optimization gains.
+
+## Preview and resume
+
+- Preview: http://127.0.0.1:5192/
+- Local-only backend: http://127.0.0.1:8012/
+- Ollama: http://127.0.0.1:11434/
+- Deterministic provider with real SQLite services for repeatable browser tests: port 8013.
+
+Existing preview/server processes were left available. Ollama's test queue was cleared by restarting its server. No models or existing user data were deleted. Runtime experiment files remain locally under ignored `data/ollama-*/` directories.
+
+From the repository root, resume with:
+
+```bash
+tail -30 /tmp/tm-all-final-781.txt
+.venv/bin/python -m scripts.validate_ollama_fallback
+```
+
+If services need restarting:
+
+```bash
+python3 scripts/launch_ollama.py --port 8012 --reload
+VITE_API_TARGET=http://127.0.0.1:8012 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5192
+```
+
+For a fresh complete live matrix, allow several minutes and keep local requests sequential:
+
+```bash
+.venv/bin/python scripts/live_matrix.py --url http://127.0.0.1:8012 --provider-route local --pace 0 --output data/ollama-next-run
+```
+
+`--resume` reuses completed failure-free cases within the selected output directory. Prefer a new directory when changing the model or policy. The final twelve-case summary in `data/ollama-clean-run` includes the genuine frontend retest that replaced the old index timeout.
+
+Frontend browser scripts are documented in `frontend/tests/experience/README.md`. The optional `ollama-live.browser.mjs` performs a real local-model frontend execution. Set `PLAYWRIGHT_MODULE` to an installed Playwright module and `TRUSTMEMORY_PREVIEW_URL` as needed.
