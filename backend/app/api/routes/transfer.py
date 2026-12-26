@@ -14,6 +14,12 @@ from backend.app.contracts.base import Identifier, StrictModel
 from backend.app.contracts.tasks import TaskContext
 from backend.app.memory.api.security import Principal, Role, get_principal, require_roles
 from backend.app.orchestration.dependency_container import DependencyContainer
+from backend.app.ports.base import (
+    PortConflictError,
+    PortNotFoundError,
+    PortUnavailableError,
+    PortValidationError,
+)
 from backend.app.transfer.applicability import build_applicability_contract
 from backend.app.transfer.contracts import (
     ApplicabilityContract,
@@ -34,10 +40,30 @@ def get_lineage_store(request: Request) -> LineageStore:
     store = getattr(request.app.state, "lineage_store", None)
     if isinstance(store, LineageStore):
         return store
-    memory_path = os.environ.get("MEMORY_DB_PATH", "data/memory/trustmemory_memory.sqlite3")
+    memory_services = getattr(request.app.state, "memory_services", None)
+    if memory_services is None:
+        container = getattr(request.app.state, "container", None)
+        if container is not None and isinstance(container.memory, LiveMemoryAdapter):
+            memory_services = container.memory.services
+    if memory_services is not None and hasattr(memory_services, "db"):
+        memory_path = str(memory_services.db.path)
+    else:
+        memory_path = os.environ.get("MEMORY_DB_PATH", "data/memory/trustmemory_memory.sqlite3")
     store = LineageStore(f"{memory_path}.transfer.sqlite3")
     request.app.state.lineage_store = store
     return store
+
+
+def _raise_for_port_error(exc: Exception) -> None:
+    if isinstance(exc, PortNotFoundError):
+        raise HTTPException(status_code=404, detail="Requested lesson was not found.") from exc
+    if isinstance(exc, PortConflictError):
+        raise HTTPException(status_code=409, detail="Request conflicts with current memory state.") from exc
+    if isinstance(exc, PortValidationError):
+        raise HTTPException(status_code=422, detail="Invalid request for memory service.") from exc
+    if isinstance(exc, PortUnavailableError):
+        raise HTTPException(status_code=503, detail="Memory service dependency unavailable.") from exc
+    raise exc
 
 
 class EvaluateTransferRequest(StrictModel):
@@ -70,7 +96,10 @@ def evaluate_transfer(
 ) -> EvaluateTransferResponse:
     require_roles(principal, Role.AGENT, Role.VERIFIER, Role.CURATOR, Role.AUDITOR, action="Evaluate transfer gate")
     store = get_lineage_store(request)
-    lesson = container.memory.get_lesson(body.lesson_id, body.lesson_version)
+    try:
+        lesson = container.memory.get_lesson(body.lesson_id, body.lesson_version)
+    except (PortNotFoundError, PortConflictError, PortValidationError, PortUnavailableError) as exc:
+        _raise_for_port_error(exc)
     contract = store.get_contract(lesson.lesson_id, lesson.version)
     if contract is None and lesson.verification_id and isinstance(container.verifier, RealVerifier):
         report = container.verifier.store.get_report(lesson.verification_id)
@@ -78,6 +107,10 @@ def evaluate_transfer(
             ev_rows = container.verifier.store.list_evidence(report.verification_id)
             contract = build_applicability_contract(lesson, report, ev_rows)
             store.save_contract(contract)
+    if contract is not None and (
+        contract.lesson_id != lesson.lesson_id or contract.lesson_version != lesson.version
+    ):
+        contract = None
     sandbox = container.verifier.action_executor if isinstance(container.verifier, RealVerifier) else None
     gate = CounterfactualTransferGate(lineage_store=store)
     trace, probe = gate.evaluate(

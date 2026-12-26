@@ -129,18 +129,33 @@ class CounterfactualTransferGate:
             speedup = float(metrics["speedup"]) if isinstance(metrics.get("speedup"), (int, float)) else None
             base_ms = float(metrics["baseline_ms"]) if isinstance(metrics.get("baseline_ms"), (int, float)) else None
             cand_ms = float(metrics["candidate_ms"]) if isinstance(metrics.get("candidate_ms"), (int, float)) else None
+            workload_val = task.workload_profile.value.lower()
+            write_budget = 1.10 if workload_val == "write_heavy" else 1.50
+            write_budget_ok = write_ratio is None or write_ratio <= write_budget
 
-            if status == ToolExecutionStatus.COMPLETED.value and correct and improved:
+            if (
+                status == ToolExecutionStatus.COMPLETED.value
+                and correct
+                and conclusive
+                and improved
+                and write_budget_ok
+            ):
                 decision_after = TransferDecision.DIRECT_TRANSFER
                 rationale = (
-                    f"Isolated counterfactual probe passed (correct=True, improved=True, "
+                    f"Isolated counterfactual probe passed (correct=True, conclusive=True, improved=True, "
                     f"speedup={speedup:.2f}x)."
                     if speedup is not None
-                    else "Isolated counterfactual probe passed (correct=True, improved=True)."
+                    else "Isolated counterfactual probe passed (correct=True, conclusive=True, improved=True)."
                 )
             elif not correct:
                 decision_after = TransferDecision.ABSTAIN
                 rationale = "Probe detected correctness violation; abstaining from transfer."
+            elif not write_budget_ok:
+                decision_after = TransferDecision.ABSTAIN
+                rationale = (
+                    f"Probe write overhead ({write_ratio:.2f}x) exceeded workload budget ({write_budget:.2f}x); "
+                    "abstaining from transfer."
+                )
             elif not conclusive:
                 decision_after = TransferDecision.ABSTAIN
                 rationale = "Probe measurement was inconclusive; abstaining instead of guessing."
@@ -153,6 +168,9 @@ class CounterfactualTransferGate:
                 lesson_id=lesson.lesson_id,
                 lesson_version=lesson.version,
                 task_fixture_id=task.fixture_id,
+                receiving_task_fingerprint=task_fingerprint(task),
+                receiving_workload=workload_val,
+                receiving_engine_version=task.database_version,
                 action_type=rebound.action_id.value,
                 baseline_median_ms=base_ms,
                 candidate_median_ms=cand_ms,
@@ -179,6 +197,9 @@ class CounterfactualTransferGate:
                 lesson_id=lesson.lesson_id,
                 lesson_version=lesson.version,
                 task_fixture_id=task.fixture_id,
+                receiving_task_fingerprint=task_fingerprint(task),
+                receiving_workload=task.workload_profile.value.lower(),
+                receiving_engine_version=task.database_version,
                 action_type=rebound.action_id.value,
                 status=ToolExecutionStatus.FAILED.value,
                 decision_after_probe=TransferDecision.ABSTAIN,

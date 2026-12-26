@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import uuid
 from collections import deque
 from collections.abc import Iterator
@@ -45,6 +46,7 @@ class LineageStore:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
         with self._conn() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(
@@ -108,6 +110,18 @@ class LineageStore:
                     revocation_id TEXT PRIMARY KEY,
                     report_json TEXT NOT NULL,
                     executed_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS pending_memory_sync (
+                    lesson_id TEXT NOT NULL,
+                    lesson_version INTEGER NOT NULL,
+                    revocation_id TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    last_error TEXT,
+                    attempts INTEGER NOT NULL DEFAULT 1,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (lesson_id, lesson_version)
                 );
 
                 CREATE TABLE IF NOT EXISTS probe_records (
@@ -318,6 +332,122 @@ class LineageStore:
             ).fetchone()
         return row is not None
 
+    def is_delivery_invalidated(self, delivery_id: str) -> bool:
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT invalidated FROM delivery_receipts WHERE delivery_id = ?",
+                (delivery_id,),
+            ).fetchone()
+        return bool(row and row["invalidated"])
+
+    def list_pending_sync(self) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT * FROM pending_memory_sync ORDER BY updated_at ASC"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def _quarantine_in_memory(
+        self,
+        *,
+        memory_services: Any,
+        lesson_id: str,
+        lesson_version: int,
+        revocation_id: str,
+        reason: str,
+        actor: str,
+    ) -> dict[str, Any]:
+        """Transition one lesson version to QUARANTINED safely under concurrency."""
+        try:
+            current = memory_services.lessons.get_lesson(lesson_id, lesson_version)
+            if current.lifecycle_status in (
+                LessonLifecycleStatus.QUARANTINED,
+                LessonLifecycleStatus.DEPRECATED,
+            ):
+                return {
+                    "lesson_id": lesson_id,
+                    "lesson_version": lesson_version,
+                    "from_status": current.lifecycle_status.value,
+                    "to_status": current.lifecycle_status.value,
+                    "applied": True,
+                }
+            updated = memory_services.lifecycle.transition_status(
+                lesson_id,
+                lesson_version,
+                LessonLifecycleStatus.QUARANTINED,
+                reason=f"Lineage recovery ({revocation_id}): {reason}"[:300],
+                expected_status=current.lifecycle_status,
+                actor=actor,
+            )
+            return {
+                "lesson_id": lesson_id,
+                "lesson_version": lesson_version,
+                "from_status": current.lifecycle_status.value,
+                "to_status": updated.lifecycle_status.value,
+                "applied": True,
+            }
+        except Exception as exc:
+            # Under concurrent revocation another writer may have already transitioned
+            # this version to QUARANTINED/DEPRECATED; re-read before marking failed.
+            try:
+                latest = memory_services.lessons.get_lesson(lesson_id, lesson_version)
+                if latest.lifecycle_status in (
+                    LessonLifecycleStatus.QUARANTINED,
+                    LessonLifecycleStatus.DEPRECATED,
+                ):
+                    return {
+                        "lesson_id": lesson_id,
+                        "lesson_version": lesson_version,
+                        "from_status": latest.lifecycle_status.value,
+                        "to_status": latest.lifecycle_status.value,
+                        "applied": True,
+                        "concurrent_transition": True,
+                    }
+            except Exception:
+                pass
+            return {
+                "lesson_id": lesson_id,
+                "lesson_version": lesson_version,
+                "applied": False,
+                "error": type(exc).__name__,
+            }
+
+    def reconcile_pending_revocations(
+        self,
+        memory_services: Any,
+        *,
+        actor: str = "recovery_reconciler",
+    ) -> list[dict[str, Any]]:
+        """Retry durable ``pending_memory_sync`` tombstones against Member 2 memory."""
+        results: list[dict[str, Any]] = []
+        with self._lock:
+            pending = self.list_pending_sync()
+            for item in pending:
+                lid = item["lesson_id"]
+                lver = int(item["lesson_version"])
+                outcome = self._quarantine_in_memory(
+                    memory_services=memory_services,
+                    lesson_id=lid,
+                    lesson_version=lver,
+                    revocation_id=item["revocation_id"],
+                    reason=item["reason"],
+                    actor=actor or item["actor"],
+                )
+                results.append(outcome)
+                with self._conn() as conn:
+                    if outcome.get("applied"):
+                        conn.execute(
+                            "DELETE FROM pending_memory_sync WHERE lesson_id = ? AND lesson_version = ?",
+                            (lid, lver),
+                        )
+                    else:
+                        conn.execute(
+                            "UPDATE pending_memory_sync SET attempts = attempts + 1, last_error = ?, updated_at = ? "
+                            "WHERE lesson_id = ? AND lesson_version = ?",
+                            (outcome.get("error"), utc_now().isoformat(), lid, lver),
+                        )
+        return results
+
     def get_lineage(self, lesson_id: str) -> dict[str, Any]:
         with self._conn() as conn:
             edges = conn.execute(
@@ -336,9 +466,14 @@ class LineageStore:
                 "SELECT * FROM decision_receipts WHERE lesson_id = ?",
                 (lesson_id,),
             ).fetchall()
+            pending = conn.execute(
+                "SELECT * FROM pending_memory_sync WHERE lesson_id = ?",
+                (lesson_id,),
+            ).fetchall()
         return {
             "lesson_id": lesson_id,
             "revoked_versions": [dict(r) for r in revoked],
+            "pending_memory_sync": [dict(p) for p in pending],
             "edges": [dict(e) for e in edges],
             "deliveries": [dict(d) for d in deliveries],
             "decisions": [dict(d) for d in decisions],
@@ -377,166 +512,216 @@ class LineageStore:
         memory_services: Any | None = None,
         actor: str = "recovery_service",
     ) -> RecoveryClosureReport:
-        """Invalidate source + full derived closure and compute 3 closure ratios."""
-        revocation_id = f"rev_{uuid.uuid4().hex[:20]}"
-        now = utc_now()
-        now_iso = now.isoformat()
-        withdrawn: list[dict[str, Any]] = []
-        memory_transitions: list[dict[str, Any]] = []
-        affected_holders: list[dict[str, Any]] = []
-        affected_decisions: list[dict[str, Any]] = []
-        unresolved_external: list[dict[str, Any]] = []
-        audit_ids: list[str] = [revocation_id]
+        """Invalidate source + full derived closure and compute 3 closure ratios.
 
-        with self._conn() as conn:
-            closure = self._dependency_closure(conn, source_lesson_id, source_version)
-            for lid, lver in closure:
-                conn.execute(
-                    "INSERT OR REPLACE INTO revoked_lessons VALUES (?, ?, ?, ?, ?)",
-                    (lid, lver, revocation_id, reason[:500], now_iso),
-                )
-                withdrawn.append(
-                    {
-                        "lesson_id": lid,
-                        "lesson_version": lver,
-                        "role": "SOURCE" if (lid, lver) == (source_lesson_id, source_version) else "DERIVED",
-                        "revoked_in_lineage_store": True,
-                    }
-                )
+        Safe for repeated and concurrent calls:
+        - Acquires ``self._lock`` and uses ``BEGIN IMMEDIATE`` on the sidecar.
+        - Preserves the original ``revocation_id`` via ``INSERT OR IGNORE``.
+        - Durably records failed Member 2 transitions in ``pending_memory_sync`` so
+          recovery fails closed (sidecar blocks retrieval immediately) and can be
+          reconciled via ``reconcile_pending_revocations()`` or a repeated call.
+        """
+        with self._lock:
+            now = utc_now()
+            now_iso = now.isoformat()
+            new_revocation_id = f"rev_{uuid.uuid4().hex[:20]}"
+            withdrawn: list[dict[str, Any]] = []
+            memory_transitions: list[dict[str, Any]] = []
+            affected_holders: list[dict[str, Any]] = []
+            affected_decisions: list[dict[str, Any]] = []
+            unresolved_external: list[dict[str, Any]] = []
+            audit_ids: list[str] = []
 
-                # Invalidate agent-held deliveries (holder closure).
-                deliveries = conn.execute(
-                    "SELECT delivery_id, agent_id, pack_id, invalidated FROM delivery_receipts "
-                    "WHERE lesson_id = ? AND lesson_version = ?",
-                    (lid, lver),
-                ).fetchall()
-                for d in deliveries:
+            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None)
+            conn.row_factory = sqlite3.Row
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                closure = self._dependency_closure(conn, source_lesson_id, source_version)
+                existing_source = conn.execute(
+                    "SELECT revocation_id FROM revoked_lessons WHERE lesson_id = ? AND lesson_version = ?",
+                    (source_lesson_id, source_version),
+                ).fetchone()
+                revocation_id = str(existing_source["revocation_id"]) if existing_source else new_revocation_id
+
+                # Check if this exact revocation already finished cleanly (idempotent replay).
+                if existing_source is not None:
+                    prior_event = conn.execute(
+                        "SELECT report_json FROM revocation_events WHERE revocation_id = ?",
+                        (revocation_id,),
+                    ).fetchone()
+                    all_closure_revoked = all(
+                        conn.execute(
+                            "SELECT 1 FROM revoked_lessons WHERE lesson_id = ? AND lesson_version = ?",
+                            (lid, lver),
+                        ).fetchone()
+                        is not None
+                        for lid, lver in closure
+                    )
+                    any_pending = any(
+                        conn.execute(
+                            "SELECT 1 FROM pending_memory_sync WHERE lesson_id = ? AND lesson_version = ?",
+                            (lid, lver),
+                        ).fetchone()
+                        is not None
+                        for lid, lver in closure
+                    )
+                    if prior_event is not None and all_closure_revoked and not any_pending:
+                        prior_report = RecoveryClosureReport.model_validate_json(prior_event["report_json"])
+                        if prior_report.recovery_state == "COMPLETE" or memory_services is None:
+                            conn.execute("COMMIT")
+                            return prior_report.model_copy(update={"idempotent_replay": True})
+
+                audit_ids.append(revocation_id)
+                for lid, lver in closure:
                     conn.execute(
-                        "UPDATE delivery_receipts SET invalidated = 1, invalidated_by = ? WHERE delivery_id = ?",
-                        (revocation_id, d["delivery_id"]),
+                        "INSERT OR IGNORE INTO revoked_lessons VALUES (?, ?, ?, ?, ?)",
+                        (lid, lver, revocation_id, reason[:500], now_iso),
                     )
-                    affected_holders.append(
-                        {
-                            "delivery_id": d["delivery_id"],
-                            "agent_id": d["agent_id"],
-                            "pack_id": d["pack_id"],
-                            "lesson_id": lid,
-                            "lesson_version": lver,
-                            "holder_invalidated": True,
-                        }
-                    )
-
-                # Account for dependent decisions (decision closure).
-                decisions = conn.execute(
-                    "SELECT decision_id, agent_id, task_id, outcome, external_effect_reversible "
-                    "FROM decision_receipts WHERE lesson_id = ? AND lesson_version = ?",
-                    (lid, lver),
-                ).fetchall()
-                for dec in decisions:
-                    reversible = bool(dec["external_effect_reversible"])
-                    new_status = "COMPENSATED_FLAGGED" if reversible else "OUTSTANDING_EXTERNAL_EFFECT"
-                    conn.execute(
-                        "UPDATE decision_receipts SET status = ?, resolved_by = ? WHERE decision_id = ?",
-                        (new_status, revocation_id, dec["decision_id"]),
-                    )
-                    entry = {
-                        "decision_id": dec["decision_id"],
-                        "agent_id": dec["agent_id"],
-                        "task_id": dec["task_id"],
-                        "lesson_id": lid,
-                        "lesson_version": lver,
-                        "external_effect_reversible": reversible,
-                        "status": new_status,
-                    }
-                    affected_decisions.append(entry)
-                    if not reversible:
-                        unresolved_external.append(entry)
-
-        # Propagate authoritative QUARANTINED status into Member 2 collective memory.
-        if memory_services is not None:
-            for item in withdrawn:
-                lid, lver = item["lesson_id"], item["lesson_version"]
-                try:
-                    current = memory_services.lessons.get_lesson(lid, lver)
-                    if current.lifecycle_status not in (
-                        LessonLifecycleStatus.QUARANTINED,
-                        LessonLifecycleStatus.DEPRECATED,
-                    ):
-                        updated = memory_services.lifecycle.transition_status(
-                            lid,
-                            lver,
-                            LessonLifecycleStatus.QUARANTINED,
-                            reason=f"Lineage recovery ({revocation_id}): {reason}"[:300],
-                            expected_status=current.lifecycle_status,
-                            actor=actor,
-                        )
-                        memory_transitions.append(
-                            {
-                                "lesson_id": lid,
-                                "lesson_version": lver,
-                                "from_status": current.lifecycle_status.value,
-                                "to_status": updated.lifecycle_status.value,
-                                "applied": True,
-                            }
-                        )
-                        audit_ids.append(f"mem_q_{lid}_v{lver}")
-                    else:
-                        memory_transitions.append(
-                            {
-                                "lesson_id": lid,
-                                "lesson_version": lver,
-                                "from_status": current.lifecycle_status.value,
-                                "to_status": current.lifecycle_status.value,
-                                "applied": True,
-                            }
-                        )
-                except Exception as exc:
-                    memory_transitions.append(
+                    withdrawn.append(
                         {
                             "lesson_id": lid,
                             "lesson_version": lver,
-                            "applied": False,
-                            "error": type(exc).__name__,
+                            "role": "SOURCE" if (lid, lver) == (source_lesson_id, source_version) else "DERIVED",
+                            "revoked_in_lineage_store": True,
                         }
                     )
 
-        # Compute closure ratios honestly.
-        if memory_services is not None:
-            state_ok = sum(1 for t in memory_transitions if t.get("applied"))
-            state_closure = round(state_ok / len(withdrawn), 4) if withdrawn else 1.0
-        else:
-            state_closure = 1.0 if withdrawn else 1.0
+                    # Invalidate agent-held deliveries (holder closure).
+                    deliveries = conn.execute(
+                        "SELECT delivery_id, agent_id, pack_id, invalidated FROM delivery_receipts "
+                        "WHERE lesson_id = ? AND lesson_version = ?",
+                        (lid, lver),
+                    ).fetchall()
+                    for d in deliveries:
+                        if not d["invalidated"]:
+                            conn.execute(
+                                "UPDATE delivery_receipts SET invalidated = 1, invalidated_by = ? WHERE delivery_id = ?",
+                                (revocation_id, d["delivery_id"]),
+                            )
+                        affected_holders.append(
+                            {
+                                "delivery_id": d["delivery_id"],
+                                "agent_id": d["agent_id"],
+                                "pack_id": d["pack_id"],
+                                "lesson_id": lid,
+                                "lesson_version": lver,
+                                "holder_invalidated": True,
+                            }
+                        )
 
-        holder_ok = sum(1 for h in affected_holders if h.get("holder_invalidated"))
-        holder_closure = round(holder_ok / len(affected_holders), 4) if affected_holders else 1.0
+                    # Account for dependent decisions (decision closure).
+                    decisions = conn.execute(
+                        "SELECT decision_id, agent_id, task_id, outcome, external_effect_reversible, status "
+                        "FROM decision_receipts WHERE lesson_id = ? AND lesson_version = ?",
+                        (lid, lver),
+                    ).fetchall()
+                    for dec in decisions:
+                        reversible = bool(dec["external_effect_reversible"])
+                        new_status = "COMPENSATED_FLAGGED" if reversible else "OUTSTANDING_EXTERNAL_EFFECT"
+                        if dec["status"] == "ACTIVE":
+                            conn.execute(
+                                "UPDATE decision_receipts SET status = ?, resolved_by = ? WHERE decision_id = ?",
+                                (new_status, revocation_id, dec["decision_id"]),
+                            )
+                        entry = {
+                            "decision_id": dec["decision_id"],
+                            "agent_id": dec["agent_id"],
+                            "task_id": dec["task_id"],
+                            "lesson_id": lid,
+                            "lesson_version": lver,
+                            "external_effect_reversible": reversible,
+                            "status": new_status,
+                        }
+                        affected_decisions.append(entry)
+                        if not reversible:
+                            unresolved_external.append(entry)
 
-        # Reversible/compensated decisions are closed; irreversible external effects
-        # remain explicitly outstanding and lower decision_closure honestly.
-        closed_decisions = sum(1 for d in affected_decisions if d["external_effect_reversible"])
-        decision_closure = round(closed_decisions / len(affected_decisions), 4) if affected_decisions else 1.0
+                conn.execute("COMMIT")
+            except Exception:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
+                raise
+            finally:
+                conn.close()
 
-        report = RecoveryClosureReport(
-            revocation_id=revocation_id,
-            source_lesson_id=source_lesson_id,
-            source_version=source_version,
-            reason=reason[:500],
-            withdrawn_lessons=withdrawn,
-            memory_transitions=memory_transitions,
-            affected_holders=affected_holders,
-            affected_decisions=affected_decisions,
-            unresolved_external_effects=unresolved_external,
-            state_closure=state_closure,
-            holder_closure=holder_closure,
-            decision_closure=decision_closure,
-            audit_event_ids=audit_ids,
-            executed_at=now,
-        )
-        with self._conn() as conn:
-            conn.execute(
-                "INSERT INTO revocation_events VALUES (?, ?, ?)",
-                (revocation_id, report.model_dump_json(), now_iso),
+            # Propagate authoritative QUARANTINED status into Member 2 collective memory.
+            if memory_services is not None:
+                for item in withdrawn:
+                    lid, lver = item["lesson_id"], item["lesson_version"]
+                    tr = self._quarantine_in_memory(
+                        memory_services=memory_services,
+                        lesson_id=lid,
+                        lesson_version=lver,
+                        revocation_id=revocation_id,
+                        reason=reason,
+                        actor=actor,
+                    )
+                    memory_transitions.append(tr)
+                    with self._conn() as conn:
+                        if tr.get("applied"):
+                            audit_ids.append(f"mem_q_{lid}_v{lver}")
+                            conn.execute(
+                                "DELETE FROM pending_memory_sync WHERE lesson_id = ? AND lesson_version = ?",
+                                (lid, lver),
+                            )
+                        else:
+                            conn.execute(
+                                "INSERT INTO pending_memory_sync VALUES (?, ?, ?, ?, ?, ?, 1, ?) "
+                                "ON CONFLICT(lesson_id, lesson_version) DO UPDATE SET "
+                                "attempts = attempts + 1, last_error = excluded.last_error, updated_at = excluded.updated_at",
+                                (lid, lver, revocation_id, reason[:500], actor, tr.get("error"), utc_now().isoformat()),
+                            )
+            else:
+                # No authoritative memory service attached: record pending sync honestly.
+                with self._conn() as conn:
+                    for item in withdrawn:
+                        lid, lver = item["lesson_id"], item["lesson_version"]
+                        conn.execute(
+                            "INSERT OR IGNORE INTO pending_memory_sync VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+                            (lid, lver, revocation_id, reason[:500], actor, "NO_MEMORY_SERVICE", utc_now().isoformat()),
+                        )
+
+            # Compute closure ratios honestly.
+            if memory_services is not None:
+                state_ok = sum(1 for t in memory_transitions if t.get("applied"))
+                state_closure = round(state_ok / len(withdrawn), 4) if withdrawn else 1.0
+                recovery_state = "COMPLETE" if state_closure == 1.0 else "PENDING_MEMORY_SYNC"
+            else:
+                state_closure = 0.0 if withdrawn else 1.0
+                recovery_state = "SIDECAR_ONLY"
+
+            holder_ok = sum(1 for h in affected_holders if h.get("holder_invalidated"))
+            holder_closure = round(holder_ok / len(affected_holders), 4) if affected_holders else 1.0
+
+            # Reversible/compensated decisions are closed; irreversible external effects
+            # remain explicitly outstanding and lower decision_closure honestly.
+            closed_decisions = sum(1 for d in affected_decisions if d["external_effect_reversible"])
+            decision_closure = round(closed_decisions / len(affected_decisions), 4) if affected_decisions else 1.0
+
+            report = RecoveryClosureReport(
+                revocation_id=revocation_id,
+                source_lesson_id=source_lesson_id,
+                source_version=source_version,
+                reason=reason[:500],
+                withdrawn_lessons=withdrawn,
+                memory_transitions=memory_transitions,
+                affected_holders=affected_holders,
+                affected_decisions=affected_decisions,
+                unresolved_external_effects=unresolved_external,
+                state_closure=state_closure,
+                holder_closure=holder_closure,
+                decision_closure=decision_closure,
+                recovery_state=recovery_state,
+                idempotent_replay=False,
+                audit_event_ids=audit_ids,
+                executed_at=now,
             )
-        return report
+            with self._conn() as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO revocation_events VALUES (?, ?, ?)",
+                    (revocation_id, report.model_dump_json(), now_iso),
+                )
+            return report
 
 
 __all__ = ["LineageStore"]

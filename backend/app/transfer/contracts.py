@@ -85,6 +85,9 @@ class CounterfactualProbeResult(StrictModel):
     lesson_id: str = Field(min_length=1, max_length=128)
     lesson_version: int = Field(ge=1)
     task_fixture_id: str = Field(min_length=1, max_length=128)
+    receiving_task_fingerprint: str = "unknown"
+    receiving_workload: str = "unknown"
+    receiving_engine_version: str = "unknown"
     action_type: str = Field(min_length=1, max_length=64)
     baseline_median_ms: float | None = None
     candidate_median_ms: float | None = None
@@ -151,6 +154,8 @@ class RecoveryClosureReport(StrictModel):
     state_closure: float = Field(ge=0.0, le=1.0)
     holder_closure: float = Field(ge=0.0, le=1.0)
     decision_closure: float = Field(ge=0.0, le=1.0)
+    recovery_state: Literal["COMPLETE", "PENDING_MEMORY_SYNC", "SIDECAR_ONLY"] = "COMPLETE"
+    idempotent_replay: bool = False
     audit_event_ids: list[str] = Field(default_factory=list)
     executed_at: datetime = Field(default_factory=utc_now)
 
