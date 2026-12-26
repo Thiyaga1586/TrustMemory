@@ -38,7 +38,7 @@ __all__ = ["get_app_settings", "get_container"]
 
 def mode_service_for(container: DependencyContainer, provider_route: str):
     """Select only server-configured inference routes, retaining shared services."""
-    if provider_route == "auto":
+    if provider_route == "auto" and container.provider.describe().implementation != "OllamaProvider":
         return container.mode_service
     import os
     from backend.app.orchestration.dependency_container import build_container
@@ -49,5 +49,12 @@ def mode_service_for(container: DependencyContainer, provider_route: str):
         model_id=os.environ.get("OLLAMA_MODEL", "qwen3.5:9b"),
         timeout_seconds=120, max_retries=0, max_output_tokens=2400, local_ollama=True,
     )
-    return build_container(container.settings, provider=provider, memory=container.memory,
-                           verifier=container.verifier, registry=container.registry).mode_service
+    from dataclasses import replace
+    from backend.app.agents.registry import AgentRegistry
+    # Local prompt processing is slower than hosted inference. Preserve permissions
+    # and enablement, but allow the bounded two-call reasoning/interpretation flow.
+    local_registry = AgentRegistry(profile.model_copy(update={"timeout_seconds": 300.0})
+                                   for profile in container.registry.list_agents())
+    settings = replace(container.settings, agent_timeout_seconds=300.0)
+    return build_container(settings, provider=provider, memory=container.memory,
+                           verifier=container.verifier, registry=local_registry).mode_service
