@@ -93,10 +93,15 @@ def test_composite_and_wrong_column():
 def test_analyze_real_stats(name):
     r = Sandbox().experiment(action(AnalyzeTableAction, name, table_id="orders"))
     assert r["metrics"]["correct"] == 1
+    assert r["metrics"]["plan_changed"] == float(r["baseline"]["plan"] != r["candidate"]["plan"])
     if name.startswith("analyze"):
         assert r["metrics"]["stats_changed"] == 1
-        assert r["metrics"]["plan_changed"] == 1
         assert r["stats_before"] != r["stats_after"]
+        if r["metrics"]["plan_changed"] == 0:
+            # SQLite 3.49.1 may keep idx_orders_created_at because of ORDER BY created_at, id.
+            # Refreshing statistics without a plan change must never fabricate performance gain.
+            assert r["metrics"]["improved"] == 0
+            assert r["metrics"]["performance_conclusive"] == 1.0
 
 
 @pytest.mark.parametrize(
