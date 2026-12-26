@@ -301,12 +301,16 @@ class OpenAICompatibleProvider:
     ) -> ProviderResponse:
         try:
             envelope = response.json()
-            if self._local_ollama and isinstance(envelope, dict) and "message" in envelope:
+            if self._local_ollama and isinstance(envelope, dict) and isinstance(envelope.get("message"), dict):
+                def count(key):
+                    value = envelope.get(key)
+                    return value if type(value) is int and value >= 0 else 0
+                prompt_count, output_count = count("prompt_eval_count"), count("eval_count")
                 envelope = {"model": envelope.get("model", self._model_id),
                             "choices": [{"message": {"content": envelope["message"].get("content", "")}}],
-                            "usage": {"prompt_tokens": envelope.get("prompt_eval_count", 0),
-                                      "completion_tokens": envelope.get("eval_count", 0),
-                                      "total_tokens": envelope.get("prompt_eval_count", 0) + envelope.get("eval_count", 0)}}
+                            "usage": {"prompt_tokens": prompt_count,
+                                      "completion_tokens": output_count,
+                                      "total_tokens": prompt_count + output_count}}
         except ValueError:
             raise ProviderBadResponseCallError(
                 "Provider returned a non-JSON response envelope.",

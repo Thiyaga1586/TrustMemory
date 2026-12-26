@@ -418,3 +418,13 @@ def test_local_ollama_uses_schema_and_honest_identity():
     assert result.provider == 'ollama'
     assert result.adapter == 'OllamaProvider'
     assert provider.describe().is_simulated is False
+
+
+@pytest.mark.parametrize("message", [None, "invalid", []])
+def test_local_malformed_envelope_is_structured_error(message):
+    provider = OpenAICompatibleProvider(api_key="ollama", base_url="http://localhost:11434/v1",
+        model_id="qwen3.5:9b", local_ollama=True,
+        transport=httpx.MockTransport(lambda request: httpx.Response(200,json={"message":message})))
+    response = provider.generate_structured(fixture_request())
+    assert response.output is None
+    assert response.parse_error
