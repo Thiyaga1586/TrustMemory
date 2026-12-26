@@ -1,3 +1,16 @@
 # Frontend experience tests
 
 Run the TypeScript example and memory helpers with `node --test tests/experience/*.test.ts tests/memory/*.test.ts`. Build all entry points with `npm run build`. For the browser smoke test, start the app with real local SQLite memory and verification and local development authentication. Set `TRUSTMEMORY_PREVIEW_URL` if the frontend runs on a different port, and use `node tests/experience/browser-smoke.mjs` with Playwright installed or `PLAYWRIGHT_MODULE` pointing to a bundled Playwright entry module.
+
+## Butter-yellow interface validation
+
+The responsive browser suite checks seven routes at 320, 390, 768, 1024,
+1440 and 1920 pixels, the interface tour, mobile navigation, reduced motion,
+and all 12 action/mode workflows with real SQLite services. Use a deterministic
+provider with real memory/verifier services for repeatable integration tests.
+
+Set TRUSTMEMORY_PREVIEW_URL to the frontend (default http://127.0.0.1:5191)
+and TRUSTMEMORY_TEST_API to that real test API (default http://127.0.0.1:8000).
+Only /api/v1 requests are proxied by the test. PLAYWRIGHT_MODULE may point
+to an installed Playwright module. Run node tests/experience/browser-smoke.mjs.
+The ordinary preview can remain connected to the live Groq backend separately.

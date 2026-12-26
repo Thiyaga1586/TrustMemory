@@ -109,7 +109,7 @@ export function LessonDetail({
           </div>
         ) : null}
         <p>{draft.description}</p>
-        <div className="button-row">{record.lifecycle_status==='VERIFIED'&& !viewingOldVersion && <a className="pill-primary" href={`/?page=agents&fixture=${encodeURIComponent(String(draft.action.fixture_id))}`}>Try a related task with Beta ↗</a>}
+        <div className="button-row">{record.lifecycle_status==='VERIFIED'&& !viewingOldVersion && <a className="pill-primary" href={`/?page=agents&agent=agent_beta&fixture=${encodeURIComponent(String(draft.action.fixture_id))}`}>Try a related task with Beta ↗</a>}
         <button className="btn" disabled={recheck || viewingOldVersion} onClick={async()=>{setRecheck(true);setMessage('');try{await request('/verification/reverify',{method:'POST',body:JSON.stringify({lesson_id:record.lesson_id,version:record.version,idempotency_key:`ui_${crypto.randomUUID()}`})});setMessage('Re-verification completed.');lesson.reload()}catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setRecheck(false)}}}>{recheck?'Testing…':'Re-verify'}</button>
         {record.verification_id&&<button className="btn" onClick={async()=>{try{setEvidence(await request(`/verification/${encodeURIComponent(record.verification_id!)}/evidence`))}catch(e){setMessage(e instanceof Error?e.message:String(e))}}}>View evidence</button>}</div>
         {message&&<p role="status">{message}</p>}{evidence!==null&&<JsonBlock value={evidence} summary="Independent verification evidence" open/>}

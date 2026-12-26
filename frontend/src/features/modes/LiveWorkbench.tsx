@@ -46,7 +46,7 @@ export function LiveWorkbench({ initialMode = 'mode1', agentWorkspace = false }:
   const [fixtureId, setFixtureId] = useState('');
   const [action, setAction] = useState<ActionId>('create_index');
   const [description, setDescription] = useState(examples[0].text);
-  const [agent, setAgent] = useState(preselect ? 'agent_beta' : 'agent_alpha');
+  const [agent, setAgent] = useState(new URLSearchParams(location.search).get('agent') === 'agent_beta' ? 'agent_beta' : 'agent_alpha');
   const [kind, setKind] = useState('draft');
   const [lessonText, setLessonText] = useState('');
   const [books, setBooks] = useState<Runbook[]>([]);
