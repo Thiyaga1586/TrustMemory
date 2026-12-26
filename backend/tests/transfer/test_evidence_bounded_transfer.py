@@ -329,3 +329,34 @@ def test_transfer_api_endpoints_end_to_end(tmp_path, monkeypatch) -> None:
     )
     assert rev_resp.status_code == 200, rev_resp.text
     assert rev_resp.json()["state_closure"] == 1.0
+
+
+def test_improved_metric_without_supported_performance_claim_cannot_authorize(tmp_path):
+    _, mem, _, _, _ = _setup(tmp_path)
+    lesson, report, evidence = make_verified_lesson(mem, _draft(), 'metric_only')
+    contract = build_applicability_contract(lesson, report, evidence).model_copy(update={
+        'supported_claims':['correctness:CORRECTNESS'],
+    })
+    assert contract.evidence.performance_improved
+    decision, _, mismatched, _, _ = evaluate_applicability(
+        contract, _task(), lifecycle_status=lesson.lifecycle_status, require_performance_claim=True)
+    assert decision is TransferDecision.ABSTAIN
+    assert 'performance_claim_not_verified' in mismatched
+
+
+def test_probe_api_returns_measurements_without_reusable_payload(tmp_path, monkeypatch):
+    from backend.app.transfer.contracts import CounterfactualProbeResult
+    monkeypatch.setenv('MEMORY_DB_PATH', str(tmp_path / 'memory.sqlite3'))
+    monkeypatch.setenv('VERIFICATION_EVIDENCE_PATH', str(tmp_path / 'evidence.sqlite3'))
+    monkeypatch.setenv('MEMORY_API_AUTH_MODE', 'disabled')
+    app = create_app(Settings.from_env({'APP_ENV':'test','DEPENDENCY_MODE':'live','LLM_PROVIDER':'fake'}), configure_logs=False)
+    probe = CounterfactualProbeResult(probe_id='probe_test',lesson_id='lesson_test',lesson_version=1,
+        task_fixture_id='fixture_test',action_type='create_index',write_overhead_ratio=1.7,
+        write_overhead_budget=1.5,evidence_payload={'action':'withheld instructions'})
+    app.state.lineage_store.save_probe(probe)
+    with TestClient(app) as client:
+        response=client.get('/api/v1/transfer/probes/probe_test')
+        assert response.status_code==200
+        assert response.json()['write_overhead_budget']==1.5
+        assert 'evidence_payload' not in response.json()
+        assert client.get('/api/v1/transfer/probes/probe_missing').status_code==404

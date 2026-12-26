@@ -176,6 +176,7 @@ class CounterfactualTransferGate:
                 candidate_median_ms=cand_ms,
                 speedup=speedup,
                 write_overhead_ratio=write_ratio,
+                write_overhead_budget=write_budget,
                 correct=correct,
                 plan_changed=plan_changed,
                 stats_changed=stats_changed,
