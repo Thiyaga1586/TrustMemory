@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Badge, StatusBadge } from "../../components/shared/Badge";
 import { apiKeyStore, isAuthError, memoryApi } from "./api";
 import { EmptyState, Loading, OffsetPager, RemoteError } from "./ExplorerStates";
-import { formatDateTime, formatScore, parseSelection, selectionHash } from "./format";
+import { parseSelection, selectionHash } from "./format";
 import { ApiKeyPanel } from "./ApiKeyPanel";
 import { LessonDetail } from "./LessonDetail";
 import { MemoryShell } from "./MemoryShell";
@@ -106,14 +106,14 @@ export function KnowledgeExplorer() {
       }
       footer="Read-only view of Member 2 collective memory. Lifecycle status is assigned only by collective memory; trust and freshness are recomputed from stored evidence on every request."
     >
-        <ApiKeyPanel
+        <details className="memory-access" open={needsKey || undefined}><summary>API access settings</summary><ApiKeyPanel
           apiKey={apiKey}
           highlight={needsKey}
           onSave={(value) => {
             apiKeyStore.set(value);
             setApiKey(value);
           }}
-        />
+        /></details>
 
         <section className="card memory-filters" aria-label="Search lessons">
           <form className="controls-row" onSubmit={onSubmit} role="search">
@@ -203,19 +203,17 @@ export function KnowledgeExplorer() {
             ) : null}
             {results.data && visible.length > 0 ? (
               <>
-                <ul className="memory-result-list" aria-label="Search results">
+                <ul className="memory-result-list lesson-heading-list" aria-label="Search results">
                   {visible.map((hit) => {
                     const active = selection?.lessonId === hit.record.lesson_id;
                     return (
                       <li key={hit.record.lesson_id} className={active ? "memory-result-active" : undefined}>
-                        <button className="memory-result" type="button" aria-pressed={active}
-                          aria-controls="selected-lesson" onClick={() => selectLesson(hit.record.lesson_id)}>
+                        <button className="memory-result" type="button" aria-expanded={active}
+                          aria-controls="selected-lesson" onClick={() => active ? setSelection(null) : selectLesson(hit.record.lesson_id)}>
                           <span className="memory-result-icon" aria-hidden="true">{hit.record.draft.action.action_id === 'create_index' ? '≋' : hit.record.draft.action.action_id === 'retry_with_backoff' ? '↻' : '◇'}</span>
-                          <span className="memory-result-main"><strong>{hit.record.draft.title}</strong>
-                            <span className="memory-result-description">{hit.record.draft.description}</span>
-                            <span className="memory-result-meta">{hit.record.draft.scope.database_engine} · {hit.record.draft.scope.workload_profile.replaceAll('_',' ')} · v{hit.record.version}</span>
+                          <span className="memory-result-main"><strong>{hit.record.draft.title.replaceAll('_',' ')}</strong>
                           </span>
-                          <span className="memory-result-end"><StatusBadge value={hit.record.lifecycle_status}/><span>{searching ? `Relevance ${formatScore(hit.score)}` : formatDateTime(hit.record.updated_at)}</span><span>{hit.memory_tier}</span></span>
+                          <span className="memory-result-end"><StatusBadge value={hit.record.lifecycle_status}/><span className="lesson-open-hint">{active ? 'Close −' : 'View lesson +'}</span></span>
                         </button>
                       </li>
                     );

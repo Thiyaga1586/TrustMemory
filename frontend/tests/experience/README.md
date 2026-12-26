@@ -19,3 +19,9 @@ The six-area navigation tour has a dedicated browser regression at
 tests/experience/navigation-tour.browser.mjs. It checks all 14 steps at desktop
 and phone sizes, cross-page Back, retained task input, refresh/resume, Finish,
 Skip and restarting from Help. Use the same preview and Playwright settings.
+
+Page-specific Help is covered by contextual-help.browser.mjs. It checks that
+Help stays on each of the six current routes, performs no POST requests, and
+finishes locally. It also checks collapsed lesson headings, open/close behavior,
+conflict-filter alignment, sequential SVG arrows, replay, and reduced motion
+at desktop and phone sizes. The Start-page tour remains a separate full tour.

@@ -4,8 +4,8 @@ The UI keeps the six existing areas, with a pale butter canvas, forest-green
 controls, compact experiment stages, real evidence tabs and mobile navigation.
 
 The primary Start guided session action opens a 14-step tour across Start,
-Workspace, Knowledge, Verification, Conflicts and Evaluation. Help restarts
-it from any page. Session progress survives navigation and refresh. Back crosses
+Workspace, Knowledge, Verification, Conflicts and Evaluation. Help opens a separate tour covering only the current page. The full
+Start-page tour remains available independently. Session progress survives navigation and refresh. Back crosses
 page boundaries, and experiment inputs/results are preserved during the tour.
 The tour does not submit experiments or apply memory/conflict changes. The isolated deterministic demonstration remains at /?page=session and is
 labelled separately. The tour highlights visible controls, supports Back, Next,
@@ -33,3 +33,14 @@ and a full screen-reader audit remain unverified.
 
 The UI work is committed incrementally on feat/butter-yellow-ui. Backend
 behavior and model configuration were not changed by this UI phase.
+
+The Start and Workspace process diagrams animate once when visible. Arrows draw
+in sequence and nodes appear from Alpha to Verify, Memory and Beta. Replay
+restarts the educational animation. Reduced motion keeps the complete diagram
+visible without motion. These diagrams illustrate the process, not live progress.
+
+Knowledge rows show the title, status and View lesson control. Details remain
+collapsed until selected and the selected heading can close them again. API
+settings are disclosed on demand, and automatically exposed for auth errors.
+Conflict filters use aligned grids with equal-height selects, an inline
+current-version checkbox, and aligned Reset and Refresh buttons.
