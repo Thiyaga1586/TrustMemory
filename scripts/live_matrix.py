@@ -14,9 +14,10 @@ def main():
     parser.add_argument("--pace",type=float,default=35)
     parser.add_argument("--output",type=Path,default=Path("data/live-matrix"))
     parser.add_argument("--provider-route", choices=["auto", "local"], default="auto")
+    parser.add_argument("--resume",action="store_true",help="Reuse completed, failure-free cases from this output directory")
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
-    client=httpx.Client(base_url=args.url,timeout=180,trust_env=False)
+    client=httpx.Client(base_url=args.url,timeout=360,trust_env=False)
     fixtures={f["fixture_id"]:f for f in client.get("/api/v1/verification/fixtures").raise_for_status().json()}
     books=client.get("/api/v1/verification/runbooks").raise_for_status().json()
     configs=[
@@ -42,6 +43,16 @@ def main():
             ("mode2","solve-and-verify",{"task":task,"agent_id":"agent_alpha","execution_policy":{"max_tool_steps":1}}),
             ("mode3","runbook-verify",{"task":task,"lesson_draft":draft,"runbook":next(b for b in books if b["runbook_id"].endswith(suffix))}),
         ]:
+            saved = args.output/f"{action}_{mode}.json"
+            if args.resume and saved.is_file():
+                prior = json.loads(saved.read_text())
+                if prior.get("failure") is None and prior.get("verification_report") is not None:
+                    item={"action":action,"mode":mode,"http":200,"status":prior.get("status"),
+                          "lifecycle":prior.get("lifecycle_status"),"failure":None,"reused":True}
+                    results.append(item)
+                    (args.output/"summary.json").write_text(json.dumps(results,indent=2))
+                    print(json.dumps(item),flush=True)
+                    continue
             start=time.monotonic()
             response=client.post("/api/v1/modes/"+route,json={**payload,"provider_route":args.provider_route})
             data=response.json()
