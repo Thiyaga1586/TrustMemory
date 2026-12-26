@@ -10,6 +10,7 @@ import './workbench.css';
 
 type Runbook = { runbook_id: string; title: string };
 type Stage = 'Prepare' | 'Run' | 'Review' | 'Share';
+function readTourDraft(key: string) { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } }
 const stages: Stage[] = ['Prepare', 'Run', 'Review', 'Share'];
 const modes: [ModeKey, string][] = [['mode2', 'Solve & verify'], ['mode1', 'Test a lesson'], ['mode3', 'Check a runbook']];
 const examples: { fixture: string; title: string; text: string; subtitle: string; symbol: string }[] = [
@@ -41,20 +42,22 @@ function WhatNext({ mode, agent }: { mode: ModeKey; agent: string }) {
 
 export function LiveWorkbench({ initialMode = 'mode1', agentWorkspace = false }: { initialMode?: ModeKey; agentWorkspace?: boolean }) {
   const preselect = new URLSearchParams(location.search).get('fixture');
-  const [mode, setMode] = useState<ModeKey>(initialMode);
+  const snapshotKey = agentWorkspace ? 'trustmemory.tour.workspace' : 'trustmemory.tour.verification';
+  const restored = useRef(readTourDraft(snapshotKey)).current;
+  const [mode, setMode] = useState<ModeKey>(restored?.mode ?? initialMode);
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
   const [fixtureId, setFixtureId] = useState('');
-  const [action, setAction] = useState<ActionId>('create_index');
-  const [description, setDescription] = useState(examples[0].text);
-  const [agent, setAgent] = useState(new URLSearchParams(location.search).get('agent') === 'agent_beta' ? 'agent_beta' : 'agent_alpha');
-  const [kind, setKind] = useState('draft');
-  const [lessonText, setLessonText] = useState('');
+  const [action, setAction] = useState<ActionId>(restored?.action ?? 'create_index');
+  const [description, setDescription] = useState(restored?.description ?? examples[0].text);
+  const [agent, setAgent] = useState(restored?.agent ?? (new URLSearchParams(location.search).get('agent') === 'agent_beta' ? 'agent_beta' : 'agent_alpha'));
+  const [kind, setKind] = useState(restored?.kind ?? 'draft');
+  const [lessonText, setLessonText] = useState(restored?.lessonText ?? '');
   const [books, setBooks] = useState<Runbook[]>([]);
-  const [bookId, setBookId] = useState('');
-  const [advanced, setAdvanced] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [result, setResult] = useState<ModeResult | null>(null);
-  const [stage, setStage] = useState<Stage>('Prepare');
+  const [bookId, setBookId] = useState(restored?.bookId ?? '');
+  const [advanced, setAdvanced] = useState(restored?.advanced ?? '');
+  const [editing, setEditing] = useState(restored?.editing ?? false);
+  const [result, setResult] = useState<ModeResult | null>(restored?.result ?? null);
+  const [stage, setStage] = useState<Stage>(restored?.stage === 'Run' ? 'Prepare' : restored?.stage ?? 'Prepare');
   const [loading, setLoading] = useState(false);
   const [fixtureError, setFixtureError] = useState<Error | null>(null);
   const [runbookError, setRunbookError] = useState<Error | null>(null);
@@ -69,13 +72,19 @@ export function LiveWorkbench({ initialMode = 'mode1', agentWorkspace = false }:
     request<Fixture[]>('/verification/fixtures').then(items => {
       if (!current) return;
       setFixtures(items);
-      const selected = items.find(f => f.fixture_id === preselect) ?? items.find(f => f.fixture_id === examples[0].fixture) ?? items[0];
-      if (selected) { setFixtureId(selected.fixture_id); setAction(actionFor(selected)); setDescription(examples.find(e => e.fixture === selected.fixture_id)?.text ?? examples[0].text); }
+      const selected = items.find(f => f.fixture_id === (preselect ?? restored?.fixtureId)) ?? items.find(f => f.fixture_id === examples[0].fixture) ?? items[0];
+      if (selected) { setFixtureId(selected.fixture_id); setAction(actionFor(selected)); setDescription(restored?.description ?? examples.find(e => e.fixture === selected.fixture_id)?.text ?? examples[0].text); }
     }).catch(e => { if (current) setFixtureError(e instanceof Error ? e : new Error(String(e))); });
     request<Runbook[]>('/verification/runbooks').then(items => { if (current) setBooks(items); }).catch(e => { if (current) setRunbookError(e instanceof Error ? e : new Error(String(e))); });
     return () => { current = false; };
   }, [preselect, catalogRetry]);
 
+  useEffect(() => {
+    const preserve = () => { try { sessionStorage.setItem(snapshotKey, JSON.stringify({mode,fixtureId,action,description,agent,kind,lessonText,bookId,advanced,editing,result,stage})); } catch {} };
+    window.addEventListener('trustmemory:tour-leave', preserve);
+    return () => window.removeEventListener('trustmemory:tour-leave', preserve);
+  }, [mode,fixtureId,action,description,agent,kind,lessonText,bookId,advanced,editing,result,stage,snapshotKey]);
+  useEffect(() => { try { sessionStorage.removeItem(snapshotKey); } catch {} }, [snapshotKey]);
   const fixture = fixtures.find(x => x.fixture_id === fixtureId);
   const suffix = ({ create_index: 'index', analyze_table: 'statistics', retry_with_backoff: 'locking', cache_read_query: 'cache' })[action];
   const book = books.find(x => x.runbook_id === bookId) || books.find(x => x.runbook_id.endsWith(suffix));

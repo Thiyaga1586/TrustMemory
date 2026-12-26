@@ -14,3 +14,8 @@ and TRUSTMEMORY_TEST_API to that real test API (default http://127.0.0.1:8000).
 Only /api/v1 requests are proxied by the test. PLAYWRIGHT_MODULE may point
 to an installed Playwright module. Run node tests/experience/browser-smoke.mjs.
 The ordinary preview can remain connected to the live Groq backend separately.
+
+The six-area navigation tour has a dedicated browser regression at
+tests/experience/navigation-tour.browser.mjs. It checks all 14 steps at desktop
+and phone sizes, cross-page Back, retained task input, refresh/resume, Finish,
+Skip and restarting from Help. Use the same preview and Playwright settings.

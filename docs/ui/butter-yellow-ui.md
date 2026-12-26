@@ -3,8 +3,11 @@
 The UI keeps the six existing areas, with a pale butter canvas, forest-green
 controls, compact experiment stages, real evidence tabs and mobile navigation.
 
-The primary Start guided session action opens the interface tour. Help restarts
-it. The isolated deterministic demonstration remains at /?page=session and is
+The primary Start guided session action opens a 14-step tour across Start,
+Workspace, Knowledge, Verification, Conflicts and Evaluation. Help restarts
+it from any page. Session progress survives navigation and refresh. Back crosses
+page boundaries, and experiment inputs/results are preserved during the tour.
+The tour does not submit experiments or apply memory/conflict changes. The isolated deterministic demonstration remains at /?page=session and is
 labelled separately. The tour highlights visible controls, supports Back, Next,
 Skip, Escape and keyboard focus cycling, and becomes a bottom sheet on phones.
 
