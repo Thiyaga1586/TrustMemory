@@ -197,7 +197,7 @@ def create_app(
         allow_origins=list(settings.cors_origins),
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Correlation-ID"],
+        allow_headers=["Content-Type", "X-Correlation-ID", "Authorization", "X-API-Key"],
         expose_headers=["X-Correlation-ID"],
     )
 
