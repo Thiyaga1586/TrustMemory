@@ -70,3 +70,17 @@ For a fresh complete live matrix, allow several minutes and keep local requests 
 `--resume` reuses completed failure-free cases within the selected output directory. Prefer a new directory when changing the model or policy. The final twelve-case summary in `data/ollama-clean-run` includes the genuine frontend retest that replaced the old index timeout.
 
 Frontend browser scripts are documented in `frontend/tests/experience/README.md`. The optional `ollama-live.browser.mjs` performs a real local-model frontend execution. Set `PLAYWRIGHT_MODULE` to an installed Playwright module and `TRUSTMEMORY_PREVIEW_URL` as needed.
+
+## Final merged application readiness check
+
+The responsive browser smoke suite was rerun after the backend merge and passed
+42 responsive route/viewport checks and all twelve real SQLite workflows.
+The local Ollama backend health endpoint returned LIVE with simulated dependencies
+false. The merged backend suite remains 797 passing tests, and the real Ollama
+fallback smoke test passed in 52.33 seconds.
+
+Fresh Groq validation remains blocked by unavailable credentials and an
+unresponsive port 8011. No credential was present in the current environment or
+local environment files. The attempt to open Terminal for private entry returned
+an AppleEvent timeout. This does not establish whether a key exists elsewhere on
+the user's computer. The local application can be reviewed on port 5192.
