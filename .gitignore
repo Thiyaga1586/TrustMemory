@@ -48,3 +48,6 @@ data/live-matrix/
 
 # Exploratory local inference validation (reviewed summary lives in docs).
 data/ollama-*/
+
+# Local research workspaces. Reviewed public replay/report artifacts are versioned.
+data/research/

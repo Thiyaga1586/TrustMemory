@@ -63,6 +63,7 @@ export function KnowledgeExplorer() {
       ),
     [api, filters, offset],
   );
+  useEffect(()=>{const refresh=()=>results.reload();window.addEventListener('trustmemory:lesson-revoked',refresh);return()=>window.removeEventListener('trustmemory:lesson-revoked',refresh)},[results.reload]);
 
   function apply(next: Filters) {
     setDraft(next);

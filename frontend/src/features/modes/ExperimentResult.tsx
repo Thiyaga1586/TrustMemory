@@ -1,3 +1,4 @@
+import {TransferAudit,LessonBoundary} from '../transfer/TransferAudit';
 import { useEffect, useState } from 'react';
 import type { ModeResult } from '../../api';
 import { request } from '../../api/client';
@@ -114,7 +115,7 @@ function TransferDiagram({ admitted }: { admitted: boolean }) {
   return <svg className="ux-transfer" viewBox="0 0 340 72" role="img" aria-label={admitted ? 'Verification applied and lesson available in memory' : 'Lesson was not admitted to verified memory'}><g stroke="#b4b7a5" strokeWidth="1.5" fill="none"><path d="M58 25H98M145 25H187M247 25H286"/></g><circle cx="35" cy="25" r="22" fill="none" stroke="var(--ux-green)" strokeWidth="1.5"/><path d="M121 2L145 25 121 48 98 25Z" stroke="var(--ux-green)" fill="none" strokeWidth="1.5"/><g fill="none" stroke={admitted ? 'var(--ux-green)' : '#969884'} strokeWidth="3.5"><rect x="191" y="13" width="35" height="18" rx="9" transform="rotate(-25 208 22)"/><rect x="209" y="20" width="35" height="18" rx="9" transform="rotate(-25 226 29)"/></g><circle cx="308" cy="25" r="22" fill="none" stroke="#969884" strokeWidth="1.5"/><g fill="var(--ux-ink)" textAnchor="middle" fontSize="12" fontWeight="600"><text x="35" y="61">Alpha</text><text x="121" y="61">Verify</text><text x="217" y="61">Memory</text><text x="308" y="61">Beta</text></g></svg>;
 }
 
-const tabs = ['Summary', 'Evidence', 'Run history', 'Raw data'] as const;
+const tabs = ['Summary', 'Evidence', 'Transfer', 'Run history', 'Raw data'] as const;
 type Tab = typeof tabs[number];
 export function ExperimentResult({ result, fixture, onEdit, onBeta, onShare }: { result: ModeResult; fixture?: Fixture; onEdit: () => void; onBeta: () => void; onShare: () => void }) {
   const [tab, setTab] = useState<Tab>('Summary');
@@ -140,6 +141,7 @@ export function ExperimentResult({ result, fixture, onEdit, onBeta, onShare }: {
       <details className="ux-claims"><summary>Evaluated claims ({result.claims.length})</summary>{result.claims.length ? <div className="ux-claims-table"><table><thead><tr><th>Claim</th><th>Outcome</th><th>Details</th></tr></thead><tbody>{result.claims.map(claim => <tr key={claim.claim_id}><td>{claim.statement}</td><td><StatusBadge value={claim.verdict}/></td><td><button className="ux-text-button" onClick={() => setTab('Evidence')}>Open evidence</button></td></tr>)}</tbody></table></div> : <p className="ux-muted">No evaluated claims returned.</p>}</details></>}
     {tab === 'Evidence' && <div className="ux-evidence"><h3>Claim-level evidence</h3>{result.claims.map(claim => <article key={claim.claim_id} className="ux-evidence-claim"><div><strong>{claim.statement}</strong><StatusBadge value={claim.verdict}/></div><p>{claim.rationale ?? 'No rationale returned.'}</p>{claim.evidence_ids.length > 0 && <small>Evidence: {claim.evidence_ids.join(', ')}</small>}</article>)}{loading && <p role="status">Loading evidence…</p>}{error && <p role="alert">{error} <button className="ux-text-button" onClick={retry}>Retry</button></p>}{experiments.map((e, i) => <ExperimentDetail key={i} evidence={e}/>)}{result.runbook_comparisons.length > 0 && <JsonBlock value={result.runbook_comparisons} summary="Runbook comparisons" open/>}{result.gamma_review && <JsonBlock value={result.gamma_review} summary="Gamma review"/>}<JsonBlock value={data} summary="All returned evidence records"/></div>}
     {tab === 'Run history' && <><h3>Recorded execution history</h3><ol className="ux-history">{result.state_history.map((s, i) => <li key={i}><strong>{readable(s.to_state)}</strong><p>{s.reason}</p><small>{s.at}</small></li>)}</ol>{result.memory_usage && <><h3>Retrieved knowledge</h3><p>{result.applied_lesson?.title ?? 'No applied lesson recorded.'}</p><JsonBlock value={result.memory_usage} summary="Memory usage details"/></>}<JsonBlock value={result.agent_run?.tool_results ?? []} summary="Tool calls and outcomes"/><JsonBlock value={result.trace_events} summary="Execution trace"/><JsonBlock value={result.agent_run?.model_metadata} summary="Provider metadata"/></>}
+    {tab === 'Transfer' && <>{result.candidate&&<LessonBoundary lessonId={result.candidate.lesson_id} version={result.candidate.version}/>}<TransferAudit taskId={result.task_id}/></>}
     {tab === 'Raw data' && <ResultView result={result}/>}
   </section>;
 }

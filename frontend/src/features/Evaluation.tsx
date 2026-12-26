@@ -1,3 +1,4 @@
+import {ResearchResults} from './transfer/ResearchResults';
 import { useEffect, useState } from 'react';
 import { request } from '../api/client';
 import { JsonBlock } from '../components/shared/JsonBlock';
@@ -132,7 +133,7 @@ export function Evaluation() {
   }
   const viewingExpanded=study==='expanded'&&!!report?.expanded_population;
   const metrics=viewingExpanded?report?.expanded_population?.metrics:report?.population.metrics;
-  return <div className="eval-page"><header className="eval-header"><div><p className="eval-kicker">Evaluation center</p><h1>What changes when<br/>agents share?</h1><p>Same tasks and three memory policies. Compare what each agent learns, repeats or retrieves.</p></div><button className="eval-primary" disabled={!!loading} onClick={run}>{loading==='run'?'Running…':'Run benchmark'}<span aria-hidden="true">↗</span></button></header>
+  return <div className="eval-page"><header className="eval-header"><div><p className="eval-kicker">Evaluation center</p><h1>What changes when<br/>agents share?</h1><p>Same tasks and three memory policies. Compare what each agent learns, repeats or retrieves.</p></div><button className="eval-primary" disabled={!!loading} onClick={run}>{loading==='run'?'Running…':'Run benchmark'}<span aria-hidden="true">↗</span></button></header><ResearchResults/>
     <div className="eval-history"><label>Recorded runs<select value={history.some(r=>r.run_id===id)?id:''} onChange={e=>setId(e.target.value)}><option value="">Select a run</option>{history.map(r=><option key={r.run_id} value={r.run_id}>{r.modified_at?new Date(r.modified_at*1000).toLocaleString():r.dataset_version} · {r.expanded?'Expanded':'Original'} · {r.run_id.slice(-8)}</option>)}</select></label><label>Run ID<input value={id} onChange={e=>setId(e.target.value)} placeholder="benchmark_…"/></label><button className="eval-secondary" disabled={!!loading||!id} onClick={load}>Load report</button></div>
     {error&&<ErrorBanner error={error}/>}{loading&&<p className="eval-loading" role="status"><span aria-hidden="true"/>{loading==='run'?'Running database experiments and collecting results. This can take a minute.':'Loading recorded results…'}</p>}
     {report?<><div className="eval-report-meta"><span className="eval-source"><i/>Recorded experiment</span><span>Dataset {report.dataset_version}</span><span>{report.config.live_llm?'Live model reported':'Deterministic planner · real database execution'}</span><span className="eval-id" title={report.run_id}>Run {report.run_id.slice(-8)}</span></div><nav className="eval-tabs" aria-label="Evaluation report">{(['Summary','Learning curves','Cases','Configuration'] as const).map(t=><button key={t} onClick={()=>setTab(t)} aria-pressed={tab===t}>{t}</button>)}</nav>

@@ -16,6 +16,7 @@ const steps:Step[]=[
  {area:'Evaluation',path:'/?page=evaluation',target:'.eval-history',title:'Open a recorded experiment',body:'Choose a recorded run and load its report. Read its provider and configuration labels to distinguish deterministic experiments from live-model evaluation.'},
  {area:'Evaluation',path:'/?page=evaluation',target:'.eval-tabs',title:'Inspect results and exports',body:'Summary explains outcomes, Learning curves shows progress, Cases exposes individual decisions, and Configuration records limitations. Downloads are below the report. Help explains the current page. Start a guided session begins the complete tour.'},
  {area:'Demonstration',path:'/?page=session',target:'.step-rail',title:'Replay the isolated demonstration',body:'Run session creates a real isolated SQLite demonstration with a deterministic provider. Pause, Replay, Back and Next inspect the completed history. Skip demonstration returns to Workspace.'},
+ {area:'Transfer',path:'/?page=transfer',target:'.transfer-console',title:'Follow the transfer decision',body:'Live records explain matched, mismatched and unknown conditions. Recorded replay reads imported experiment artifacts and makes no model requests. Expand a decision for evidence and delivery history.'},
 ];
 const KEY='trustmemory.interface-tour.v3';
 const pageKey=(url:string)=>{const u=new URL(url,location.origin);return u.pathname+'?'+(u.searchParams.get('page')||'overview')};
@@ -26,7 +27,7 @@ export function InterfaceTour(){
  const [popoverHeight,setPopoverHeight]=useState(400);
  const [scope,setScope]=useState('all');
  const scopeRef=useRef('all');
- const indices=steps.map((step,i)=>({step,i})).filter(({step})=>scope==='all'?step.area!=='Demonstration':pageKey(step.path)===scope).map(({i})=>i);
+ const indices=steps.map((step,i)=>({step,i})).filter(({step})=>scope==='all'?!['Demonstration','Transfer'].includes(step.area):pageKey(step.path)===scope).map(({i})=>i);
  const position=indices.indexOf(index);
  const card=useRef<HTMLDivElement>(null),previous=useRef<HTMLElement|null>(null);
  function move(next:number){save(next,scopeRef.current);setRect(null);if(pageKey(steps[next].path)!==pageKey(location.href)){window.dispatchEvent(new Event('trustmemory:tour-leave'));location.assign(steps[next].path);return}setIndex(next);setActive(true)}
