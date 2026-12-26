@@ -1,6 +1,6 @@
 # Integrated Validation & Benchmark Results
 
-Date: 2026-12-26 · Branch: `integration/backend-final-integration` (base `e268027`)  
+Date: 2026-12-26 · Branch: `integration/backend-final-integration` (base `e268027`)
 Host: Windows AMD64, Python 3.13.5, SQLite `3.49.1`, Node v24.4.1, npm 11.17.0
 
 ## Automated Test Suites
@@ -21,7 +21,7 @@ Host: Windows AMD64, Python 3.13.5, SQLite `3.49.1`, Node v24.4.1, npm 11.17.0
 
 ## Reproduced Deterministic Benchmark vs Prior Handover
 
-Output: `data/evaluation/repro-2026-12-26/benchmark_3716bf463f56b523b084be227db91fae/report.md`  
+Output: `data/evaluation/repro-2026-12-26/benchmark_3716bf463f56b523b084be227db91fae/report.md`
 Dataset: `ps12-v1.0.0` (`SHA-256: 2b420e7a7c531a53458fd998db3f88f755ec17bd698332420ac24afecb59d05f`)
 
 ### Verification (40 labelled cases)
