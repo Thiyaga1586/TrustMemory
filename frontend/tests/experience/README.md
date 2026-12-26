@@ -25,3 +25,8 @@ Help stays on each of the six current routes, performs no POST requests, and
 finishes locally. It also checks collapsed lesson headings, open/close behavior,
 conflict-filter alignment, sequential SVG arrows, replay, and reduced motion
 at desktop and phone sizes. The Start-page tour remains a separate full tour.
+
+Run `declutter.browser.mjs` with the same environment to check the absence of
+redundant footers, header connection settings and Escape dismissal, and explicit
+local-model selection at 320, 390 and 1440 pixels. This test does not submit LLM
+requests. Use the live matrix for actual inference validation.
