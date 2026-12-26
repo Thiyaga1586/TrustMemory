@@ -101,6 +101,7 @@ class ModeService:
         runtime: AgentRuntime,
         extractor: ExperienceExtractor,
         pipeline: SharedVerificationPipeline,
+        lineage_store: Any | None = None,
     ) -> None:
         self.settings = settings
         self.registry = registry
@@ -110,6 +111,7 @@ class ModeService:
         self.runtime = runtime
         self.extractor = extractor
         self.pipeline = pipeline
+        self.lineage_store = lineage_store
 
     # ------------------------------------------------------------- descriptors
     def _provider_desc(self) -> DependencyDescriptor:
@@ -795,6 +797,46 @@ class ModeService:
                 OrchestrationState.STARTER_PACK_LOADED, reason="cold-start starter pack loaded"
             )
 
+        # ----------------------------------- evidence-bounded transfer gate (fail-closed)
+        gate_delivery_receipts: dict[tuple[str, int], str] = {}
+        if starter_pack is not None and self.lineage_store is not None:
+            from backend.app.transfer.candidates import authorize_starter_pack
+
+            try:
+                auth = authorize_starter_pack(
+                    memory=self.memory,
+                    verifier=self.verifier,
+                    starter_pack=starter_pack,
+                    task=task,
+                    receiving_agent_id=profile.agent_id,
+                    lineage_store=self.lineage_store,
+                    run_probe=True,
+                )
+                starter_pack = auth.starter_pack
+                gate_delivery_receipts = dict(auth.delivery_receipts)
+                # Hard invariant: never pass an unauthorized shared lesson into AgentRuntime.
+                if any(
+                    (hit.lesson.lesson_id, hit.lesson.version) not in gate_delivery_receipts
+                    for hit in starter_pack.lessons
+                ):
+                    starter_pack = starter_pack.model_copy(update={"lessons": []})
+                    gate_delivery_receipts = {}
+                    limitations.append("transfer_gate=FAIL_CLOSED:stripped_unauthorized_lesson")
+                else:
+                    limitations.append(
+                        f"transfer_gate:candidates={auth.candidate_count}"
+                        f",authorized={auth.authorized_count}"
+                        f",blocked={auth.abstained_count}"
+                        f",probes={auth.probe_count}"
+                    )
+                    for ev_note in auth.notes[:4]:
+                        limitations.append(ev_note[:240])
+            except Exception as exc:
+                # Fail closed: an exception inside the gate strips all shared lessons.
+                starter_pack = starter_pack.model_copy(update={"lessons": []})
+                gate_delivery_receipts = {}
+                limitations.append(f"transfer_gate=ERROR_FAIL_CLOSED:{type(exc).__name__}")
+
         # ---------------------------------------------------------- agent reasoning
         state.transition(OrchestrationState.AGENT_REASONING, reason="agent reasoning started")
         max_steps = max(
@@ -974,10 +1016,38 @@ class ModeService:
             try:
                 self.memory.record_outcome(feedback)
                 outcome_feedback = feedback
+                if self.lineage_store is not None:
+                    limitations.append(
+                        f"outcome_recorded:{applied_result.lesson.lesson_id}@v{applied_result.lesson.version}:{outcome_type.value}"
+                    )
             except Exception as exc:
                 limitations.append(
                     f"Outcome feedback could not be recorded ({type(exc).__name__}); verification continues."
                 )
+
+            if self.lineage_store is not None:
+                try:
+                    applied_key = (applied_result.lesson.lesson_id, applied_result.lesson.version)
+                    self.lineage_store.record_decision(
+                        decision_id=safe_identifier("dec_", run_id),
+                        lesson_id=applied_key[0],
+                        lesson_version=applied_key[1],
+                        agent_id=profile.agent_id,
+                        task_id=task.task_id,
+                        outcome=outcome_type.value,
+                        external_effect_reversible=True,
+                    )
+                    limitations.append(
+                        f"lesson_applied:{applied_key[0]}@v{applied_key[1]}"
+                        f":delivery={gate_delivery_receipts.get(applied_key, 'direct')}"
+                    )
+                    for delivered_key, dlv_id in gate_delivery_receipts.items():
+                        if delivered_key != applied_key and len(limitations) < 19:
+                            limitations.append(
+                                f"lesson_unused:{delivered_key[0]}@v{delivered_key[1]}:delivery={dlv_id}:not_applied"
+                            )
+                except Exception as exc:
+                    limitations.append(f"lineage_decision_receipt_error:{type(exc).__name__}")
 
         # ------------------------------------------------- candidate + verification
         if extraction.lesson_draft is None:
@@ -1111,6 +1181,26 @@ class ModeService:
                 applied_lesson=applied_lesson,
                 outcome_feedback=outcome_feedback,
             )
+
+        if (
+            self.lineage_store is not None
+            and verified.candidate is not None
+            and verified.lifecycle_status in (LessonLifecycleStatus.VERIFIED, LessonLifecycleStatus.CONDITIONAL)
+        ):
+            from backend.app.transfer.candidates import ensure_applicability_contract
+
+            try:
+                contract = ensure_applicability_contract(
+                    lesson=verified.candidate,
+                    verifier=self.verifier,
+                    lineage_store=self.lineage_store,
+                )
+                if contract is not None:
+                    limitations.append(
+                        f"applicability_contract_saved:{contract.lesson_id}@v{contract.lesson_version}"
+                    )
+            except Exception as exc:
+                limitations.append(f"applicability_contract_error:{type(exc).__name__}")
 
         return build_mode_result(
             mode=mode,

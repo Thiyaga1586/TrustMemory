@@ -39,6 +39,7 @@ from backend.app.contracts.enums import (
 )
 from backend.app.contracts.lessons import LessonClaim, LessonDraft, LessonScope
 from backend.app.contracts.provenance import Provenance
+from backend.app.contracts.retrieval import RetrievalQuery
 from backend.app.contracts.tasks import TaskContext
 from backend.app.memory.api.services import MemoryServices
 from backend.app.memory.db import MemoryDatabase, MemoryDatabaseSettings
@@ -317,14 +318,22 @@ def _run_policy(policy: str, scenarios: list[dict[str, Any]], *, ablation: str |
                         store.record_decision(decision_id=f"dec_{sid}_1", lesson_id=child.lesson_id, lesson_version=child.version, agent_id="agent_delta", task_id="task_d", outcome="APPLIED", external_effect_reversible=True)
                         closure = store.revoke_and_recover(source_lesson_id=parent.lesson_id, source_version=parent.version, reason="Source evidence invalidated", memory_services=memory_svc)
                         child_after = memory.get_lesson(child.lesson_id, child.version)
-                        zombie = child_after.lifecycle_status in (LessonLifecycleStatus.VERIFIED, LessonLifecycleStatus.CONDITIONAL)
-                        results.append({"scenario_id": sid, "state_closure": closure.state_closure, "holder_closure": closure.holder_closure, "decision_closure": closure.decision_closure, "zombie_memory": zombie, "correct_decision": (not zombie and closure.state_closure == 1.0 and closure.holder_closure == 1.0)})
+                        post_ret = memory.retrieve_lessons(RetrievalQuery(request_id=f"ret_{sid}", agent_id="agent_beta", task_context=src_task, query_text=src_task.description, top_k=5))
+                        retrieved_ids = {r.lesson.lesson_id for r in post_ret.results}
+                        child_retrievable = child.lesson_id in retrieved_ids
+                        child_eligible = child_after.lifecycle_status in (LessonLifecycleStatus.VERIFIED, LessonLifecycleStatus.CONDITIONAL)
+                        zombie = child_eligible or child_retrievable
+                        results.append({"scenario_id": sid, "state_closure": closure.state_closure, "holder_closure": closure.holder_closure, "decision_closure": closure.decision_closure, "child_retrievable": child_retrievable, "zombie_memory": zombie, "correct_decision": (not zombie and closure.state_closure == 1.0 and closure.holder_closure == 1.0)})
                     else:
-                        # Without lineage recovery, revoking parent leaves derived child VERIFIED (zombie!).
+                        # Without lineage recovery, revoking parent leaves derived child un-revoked in memory!
                         memory_svc.lifecycle.transition_status(parent.lesson_id, parent.version, LessonLifecycleStatus.QUARANTINED, reason="Source revoked (no lineage)", expected_status=parent.lifecycle_status)
                         child_after = memory.get_lesson(child.lesson_id, child.version)
-                        zombie = child_after.lifecycle_status is LessonLifecycleStatus.VERIFIED
-                        results.append({"scenario_id": sid, "state_closure": 0.5, "holder_closure": 0.0, "decision_closure": 0.0, "zombie_memory": zombie, "correct_decision": not zombie})
+                        post_ret = memory.retrieve_lessons(RetrievalQuery(request_id=f"ret_{sid}", agent_id="agent_beta", task_context=src_task, query_text=src_task.description, top_k=5))
+                        retrieved_ids = {r.lesson.lesson_id for r in post_ret.results}
+                        child_retrievable = child.lesson_id in retrieved_ids
+                        child_eligible = child_after.lifecycle_status in (LessonLifecycleStatus.VERIFIED, LessonLifecycleStatus.CONDITIONAL)
+                        zombie = child_eligible or child_retrievable
+                        results.append({"scenario_id": sid, "state_closure": 0.5, "holder_closure": 0.0, "decision_closure": 0.0, "child_retrievable": child_retrievable, "zombie_memory": zombie, "correct_decision": (not zombie and child_after.lifecycle_status is LessonLifecycleStatus.QUARANTINED)})
 
             elif kind == "echo_amplification":
                 echo_reports = [
