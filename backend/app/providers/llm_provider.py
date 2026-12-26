@@ -201,6 +201,12 @@ class OpenAICompatibleProvider:
                 for key, allowed in (("required_conditions", positive), ("avoid_conditions", avoid)):
                     if key in scope:
                         scope[key]["items"] = {"type": "string", "enum": allowed}
+        if self._local_ollama:
+            url = self._base_url.removesuffix("/v1") + "/api/chat"
+            body = {"model": self._model_id, "messages": body["messages"],
+                    "format": body["response_format"]["json_schema"]["schema"],
+                    "think": False, "stream": False, "keep_alive": "10m",
+                    "options": {"temperature": 0, "num_predict": 1600, "num_ctx": 8192}}
         max_attempts = max(0, min(request.max_retries, self._max_retries)) + 1
         timeout = min(request.timeout_seconds, self._timeout_seconds)
         last_error: ProviderCallError | None = None
@@ -295,6 +301,12 @@ class OpenAICompatibleProvider:
     ) -> ProviderResponse:
         try:
             envelope = response.json()
+            if self._local_ollama and isinstance(envelope, dict) and "message" in envelope:
+                envelope = {"model": envelope.get("model", self._model_id),
+                            "choices": [{"message": {"content": envelope["message"].get("content", "")}}],
+                            "usage": {"prompt_tokens": envelope.get("prompt_eval_count", 0),
+                                      "completion_tokens": envelope.get("eval_count", 0),
+                                      "total_tokens": envelope.get("prompt_eval_count", 0) + envelope.get("eval_count", 0)}}
         except ValueError:
             raise ProviderBadResponseCallError(
                 "Provider returned a non-JSON response envelope.",

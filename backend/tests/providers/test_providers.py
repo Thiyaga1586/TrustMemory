@@ -407,11 +407,11 @@ def test_settings_public_diagnostics_never_expose_secrets() -> None:
 def test_local_ollama_uses_schema_and_honest_identity():
     def handler(request):
         body = json.loads(request.content)
-        assert body['reasoning_effort'] == 'none'
-        assert body['response_format']['type'] == 'json_schema'
-        assert body['response_format']['json_schema']['schema']['type'] == 'object'
-        assert body['max_tokens'] >= 2400
-        return httpx.Response(200, json=chat_completion('{"ok":true}', model='qwen3.5:9b'))
+        assert body['think'] is False
+        assert request.url.path == '/api/chat'
+        assert body['format']['type'] == 'object'
+        assert body['options']['num_ctx'] == 8192
+        return httpx.Response(200, json={'model':'qwen3.5:9b','message':{'content':'{"ok":true}'},'prompt_eval_count':20,'eval_count':5})
     provider = OpenAICompatibleProvider(api_key='ollama', base_url='http://localhost:11434/v1',
         model_id='qwen3.5:9b', local_ollama=True, transport=httpx.MockTransport(handler))
     result = provider.generate_structured(fixture_request())
