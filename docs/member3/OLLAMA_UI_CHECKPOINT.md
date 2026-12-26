@@ -31,10 +31,10 @@ All four actions were tested through all three modes with the actual Qwen model 
 - The cloud-outage fallback smoke test passed. Both hosted routes received injected HTTP 429 responses, followed by a real Qwen3.5 9B inference in 52.33 seconds. This establishes local fallback behavior under simulated cloud failure.
 - After merging `integration/backend-final-integration` into `feat/ui`, the full backend suite passed **797 tests** with 3 warnings. The frontend production build and the real Ollama fallback smoke test passed again.
 
-## Still pending
+## Remaining validation
 
-- Fresh live Groq connectivity has not been verified in this phase. Port 8011 was unavailable when checked. Groq requires a configured API key and running backend. The local-only backend on port 8012 does not require a cloud key.
-- Live Groq validation can be run when the cloud backend is available. Keep credentials in the launcher prompt or environment and avoid putting them in reports.
+The previously pending Groq test is complete. See `GROQ_LIVE_VALIDATION.md` and
+`groq_live_validation.json` for the twelve Groq-only results and fixes.
 
 No further UI or local-inference implementation blocker is known from the completed checks. Arbitrary future prompts, sustained concurrent LLM load and every possible failure are not covered by these results. Local inference is considerably slower than hosted inference. Do not advertise guaranteed latency or universal optimization gains.
 
@@ -79,8 +79,6 @@ The local Ollama backend health endpoint returned LIVE with simulated dependenci
 false. The merged backend suite remains 797 passing tests, and the real Ollama
 fallback smoke test passed in 52.33 seconds.
 
-Fresh Groq validation remains blocked by unavailable credentials and an
-unresponsive port 8011. No credential was present in the current environment or
-local environment files. The attempt to open Terminal for private entry returned
-an AppleEvent timeout. This does not establish whether a key exists elsewhere on
-the user's computer. The local application can be reviewed on port 5192.
+Fresh Groq validation subsequently completed after the user restarted the backend
+and entered the key. All twelve Groq-only workflows completed with real SQLite
+verification. The detailed cloud report supersedes the earlier credential blocker.
