@@ -106,14 +106,14 @@ export function KnowledgeExplorer() {
       }
       footer="Read-only view of Member 2 collective memory. Lifecycle status is assigned only by collective memory; trust and freshness are recomputed from stored evidence on every request."
     >
-        <details className="memory-access" open={needsKey || undefined}><summary>API access settings</summary><ApiKeyPanel
+        {needsKey && <details className="memory-access" open><summary>API access settings</summary><ApiKeyPanel
           apiKey={apiKey}
           highlight={needsKey}
           onSave={(value) => {
             apiKeyStore.set(value);
             setApiKey(value);
           }}
-        /></details>
+        /></details>}
 
         <section className="card memory-filters" aria-label="Search lessons">
           <form className="controls-row" onSubmit={onSubmit} role="search">
@@ -177,7 +177,6 @@ export function KnowledgeExplorer() {
           <details className="memory-more-filters"><summary>More filters and view options</summary><div className="controls-row page-filter"><label>Engine<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="">Any engine</option>{['SQLITE','POSTGRESQL','MYSQL','SQLSERVER','ORACLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Workload<select value={workload} onChange={e=>setWorkload(e.target.value)}><option value="">Any workload</option>{['READ_HEAVY','WRITE_HEAVY','MIXED'].map(x=><option key={x}>{x}</option>)}</select></label><label>Action<select value={action} onChange={e=>setAction(e.target.value)}><option value="">Any action</option>{['create_index','analyze_table','retry_with_backoff','cache_read_query'].map(x=><option key={x}>{x}</option>)}</select></label><button className="btn" onClick={()=>setMap(!map)}>{map?'Hide relationship map':'Show relationship map'}</button></div></details>
           {localFilters&&<p className="muted small">Filtering the current result page ({visible.length} matches). Change page to inspect more lessons.</p>}
           {map&&<div className="knowledge-map"><span className="map-node">Shared memory</span><span className="map-connector"/><div>{visible.map(x=><button key={x.record.lesson_id} type="button" className="btn map-lesson" onClick={()=>selectLesson(x.record.lesson_id)}>{x.record.draft.title}</button>)}</div></div>}
-          <p className="muted small memory-search-hint">Verified lessons are shown by default. Change the status to inspect candidates or lessons under review.</p>
         </section>
 
         <div className={`explorer-layout memory-workspace ${selection ? "explorer-layout-split" : ""}`}>

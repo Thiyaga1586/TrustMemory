@@ -27,3 +27,9 @@ section[aria-label="Filter conflicts"] .memory-search{max-width:none;display:gri
 @media(prefers-reduced-motion:reduce){.flow-playing .flow-link{stroke-dashoffset:0!important;opacity:1!important}.flow-playing .flow-node{opacity:1!important}.flow-caption button{text-decoration:none}}
 section[aria-label="Filter conflicts"] .checkbox-row{flex-direction:row!important;justify-content:flex-start!important;text-align:left!important}section[aria-label="Filter conflicts"] input:not([type=checkbox]){border:1px solid #aaa68f;border-radius:6px;padding:10px 12px;box-sizing:border-box}section[aria-label="Filter conflicts"] .checkbox-row input{flex:0 0 16px;margin:0}.memory-access{margin:0 0 16px;font-size:12px;color:var(--primary)}.memory-access>summary{cursor:pointer}.memory-access[open]{padding-bottom:8px}.flow-node-2 text{font-size:20px}
 .experience .memory-intro{flex:0 0 auto}
+
+/* Keep connection diagnostics available on demand rather than in every footer. */
+.connection-popover{position:fixed;right:clamp(16px,4vw,64px);top:86px;width:min(500px,calc(100vw - 32px));max-height:75vh;overflow:auto;background:var(--paper,#fffdf5);border:1px solid #c9c9af;border-radius:16px;padding:24px;z-index:90;box-shadow:0 16px 50px #20262222}
+.connection-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.connection-heading h2{margin:0;font-size:20px}.connection-popover summary{font-size:15px;cursor:pointer}.ux-advanced .ux-context{font-size:14px;margin:16px 0;line-height:1.6}.memory-search-hint{font-size:14px}
+
+.flow-caption{justify-content:flex-end}.nav-tools .help-button{min-width:40px;min-height:40px}.start-recent{padding-bottom:16px}

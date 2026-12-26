@@ -98,7 +98,7 @@ export function ConflictReview() {
       }
       footer="Conflict decisions are recorded with the authenticated reviewer and never change a lesson's lifecycle status by themselves."
     >
-      <details className="memory-access" open={needsKey || undefined}><summary>API access settings</summary><ApiKeyPanel
+      {needsKey && <details className="memory-access" open><summary>API access settings</summary><ApiKeyPanel
         apiKey={apiKey}
         highlight={needsKey}
         hint="Reviewing needs a key whose principal has the conflict_reviewer role; any key can read conflicts. Your decisions are recorded under that principal."
@@ -106,7 +106,7 @@ export function ConflictReview() {
           apiKeyStore.set(value);
           setApiKey(value);
         }}
-      /></details>
+      /></details>}
 
       <section className="card memory-filters" aria-label="Filter conflicts">
         <label className="memory-search">Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Conflict or description"/></label>
