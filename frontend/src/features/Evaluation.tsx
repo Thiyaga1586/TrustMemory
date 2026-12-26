@@ -111,7 +111,7 @@ export function Evaluation() {
   const [id,setId] = useState('');
   const [loading,setLoading] = useState<'run'|'load'|null>('load');
   const [error,setError] = useState<Error|null>(null);
-  const [tab,setTab] = useState<'Summary'|'Cases'|'Configuration'>('Summary');
+  const [tab,setTab] = useState<'Summary'|'Learning curves'|'Cases'|'Configuration'>('Summary');
   const [study,setStudy] = useState<'original'|'expanded'>('expanded');
   useEffect(()=>{let active=true;request<{runs:History[]}>('/evaluation/runs').then(async x=>{if(!active)return;setHistory(x.runs);if(x.runs[0]){const r=await request<Report>(`/evaluation/${x.runs[0].run_id}`);if(active){setReport(r);setId(r.run_id);}}}).catch(e=>{if(active)setError(e as Error)}).finally(()=>{if(active)setLoading(null)});return()=>{active=false}},[]);
   async function run() {

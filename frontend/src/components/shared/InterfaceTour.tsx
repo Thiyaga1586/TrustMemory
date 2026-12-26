@@ -13,7 +13,7 @@ const steps:Step[]=[
 export function InterfaceTour(){
  const [active,setActive]=useState(false),[index,setIndex]=useState(0),[available,setAvailable]=useState<Step[]>([]),[rect,setRect]=useState<DOMRect|null>(null);
  const card=useRef<HTMLDivElement>(null),previous=useRef<HTMLElement|null>(null);
- function start(){previous.current=document.activeElement as HTMLElement;const found=steps.filter(s=>document.querySelector('[data-tour="'+s.target+'"]'));setAvailable(found);setIndex(0);setActive(found.length>0)}
+ function start(){previous.current=document.activeElement as HTMLElement;const found=steps.filter(s=>{const el=document.querySelector('[data-tour="'+s.target+'"]');return el&&el.getBoundingClientRect().width>0});setAvailable(found);setIndex(0);setActive(found.length>0)}
  function close(){setActive(false);try{localStorage.setItem('trustmemory.tour.complete','true')}catch{}previous.current?.focus()}
  useEffect(()=>{window.addEventListener('trustmemory:tour',start);const auto=new URLSearchParams(location.search).get('tour')==='1';const timer=auto?setTimeout(start,450):undefined;return()=>{window.removeEventListener('trustmemory:tour',start);clearTimeout(timer)}},[]);
  useEffect(()=>{
