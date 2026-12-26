@@ -25,11 +25,16 @@ All four actions were tested through all three modes with the actual Qwen model 
 - Dedicated cleanup/settings/local-selection browser checks passed at 320, 390 and 1440 pixels.
 - Controlled benchmark reproduced **40/40 correct verification decisions**, **0/26 false acceptances**, and no service errors. Expanded population evaluation included 432 tasks. Task success remained tied at 119/144 for each regime. TrustMemory recorded 47/144 transfers and 0/95 harmful retrievals, compared with unchecked sharing's 16/144 transfers and 82/132 harmful retrievals. Cold-agent transfer was 5/9 versus 3/9 unchecked. This benchmark uses the deterministic planner, not the live Qwen model.
 
+## Follow-up verification
+
+- The combined pre-merge run completed with **781 passed**, 3 warnings, in 173.43 seconds.
+- The cloud-outage fallback smoke test passed. Both hosted routes received injected HTTP 429 responses, followed by a real Qwen3.5 9B inference in 52.33 seconds. This establishes local fallback behavior under simulated cloud failure.
+- After merging `integration/backend-final-integration` into `feat/ui`, the full backend suite passed **797 tests** with 3 warnings. The frontend production build and the real Ollama fallback smoke test passed again.
+
 ## Still pending
 
-1. **Run the actual fallback smoke test.** `scripts/validate_ollama_fallback.py` is implemented and committed but has not been executed. It injects HTTP 429 for both hosted routes and delegates local requests to real Ollama. This verifies real local inference after simulated cloud failure, not actual Groq connectivity.
-2. **Collect the final combined regression result.** Its output is `/tmp/tm-all-final-781.txt`. The already completed 773-test run and focused new-test runs passed. Do not claim the final combined run passed until its final line is checked.
-3. **No fresh Groq connectivity test was completed in this phase.** Port 8011 was unresponsive when checked. The local preview uses the separate local-only backend, so no cloud key was required. If cloud validation is wanted, restore the user's Groq backend and test it separately without exposing its key.
+- Fresh live Groq connectivity has not been verified in this phase. Port 8011 was unavailable when checked. Groq requires a configured API key and running backend. The local-only backend on port 8012 does not require a cloud key.
+- Live Groq validation can be run when the cloud backend is available. Keep credentials in the launcher prompt or environment and avoid putting them in reports.
 
 No further UI or local-inference implementation blocker is known from the completed checks. Arbitrary future prompts, sustained concurrent LLM load and every possible failure are not covered by these results. Local inference is considerably slower than hosted inference. Do not advertise guaranteed latency or universal optimization gains.
 
