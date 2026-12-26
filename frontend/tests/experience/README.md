@@ -30,3 +30,9 @@ Run `declutter.browser.mjs` with the same environment to check the absence of
 redundant footers, header connection settings and Escape dismissal, and explicit
 local-model selection at 320, 390 and 1440 pixels. This test does not submit LLM
 requests. Use the live matrix for actual inference validation.
+
+For optional actual Qwen inference, start `python3 scripts/launch_ollama.py --port 8012`
+and a Vite preview targeting that backend. Run `ollama-live.browser.mjs` with
+`TRUSTMEMORY_PREVIEW_URL` and `PLAYWRIGHT_MODULE`. It selects local inference through
+the form, submits a real index experiment, checks the Ollama model identity and
+non-simulated execution, and opens its evidence tab. Allow several minutes.
