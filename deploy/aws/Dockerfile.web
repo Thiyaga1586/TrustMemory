@@ -1,6 +1,9 @@
 # syntax=docker/dockerfile:1.7
 FROM node:22.14.0-alpine AS build
 
+# Bound Node's managed heap during builds on the 2 GiB EC2 profile.
+ENV NODE_OPTIONS=--max-old-space-size=768
+
 WORKDIR /app/frontend
 
 COPY frontend/package.json frontend/package-lock.json ./

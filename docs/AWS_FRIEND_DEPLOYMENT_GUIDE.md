@@ -1,5 +1,11 @@
 # TrustMemory — AWS Friend Deployment Guide (Single EC2 Server)
 
+> Current low-cost proposal: read [the t3.small approval plan](AWS_SMALL_INSTANCE_PLAN.md)
+> before using this older t3.medium walkthrough. The template now defaults to
+> t3.small and SSH-only administration without an instance IAM role. The separate
+> budget template must be approved, created and verified before compute. Nothing
+> in this guide authorizes AWS resource creation or a Paid Plan upgrade.
+
 This guide lets you deploy the complete **TrustMemory** application on your own AWS account using a single **Ubuntu 24.04 LTS `t3.medium` EC2 instance** in **Mumbai (`ap-south-1`)**, with **HTTPS (Caddy + Let's Encrypt)**, persistent SQLite storage on EBS, and **Groq API** inference.
 
 > **Before you start:** You do **not** need RDS, NAT Gateway, a Load Balancer, Redis, Kubernetes, or a GPU. Everything runs cleanly inside two Docker Compose containers (`backend` and `web`) on one server. Estimated cost: **~$35–45/month before taxes and extra traffic** in `ap-south-1` — review [AWS Account & Credits](AWS_ACCOUNT_AND_CREDITS.md) first.
@@ -80,7 +86,10 @@ Internet (HTTPS :443 / HTTP :80)
    - **KeyPairName:** `trustmemory-mumbai-key` (from Step 3)
    - **AdminCidr:** `<your-public-ip>/32` (never `0.0.0.0/0`)
    - Leave `UbuntuAmiId` at the default SSM parameter.
-6. Acknowledge IAM resource creation (the template creates an EC2 Instance Profile with `AmazonSSMManagedInstanceCore` only).
+6. Keep `EnableSystemsManager=false` for the proposed SSH-only profile. It creates
+   no IAM role/profile. The template contains conditional IAM resources, so
+   CloudFormation may still ask for capability acknowledgement; enabling them
+   requires separate owner approval.
 7. Click **Submit** and wait for `CREATE_COMPLETE` (~3–5 minutes).
 8. Open the **Outputs** tab and save:
    - `InstanceId`
@@ -97,8 +106,8 @@ Caddy automatically obtains a trusted Let's Encrypt HTTPS certificate as soon as
 
 1. Go to <https://www.duckdns.org> and sign in.
 2. Create a subdomain (e.g. `trustmemory-demo` → `trustmemory-demo.duckdns.org`).
-3. Set its IP to the `PublicIp` from CloudFormation Outputs and click **update ip**.
-4. Copy your DuckDNS **token** (you will put it in `.env.production` only, so `bootstrap.sh` can keep DNS updated if your IP ever changes).
+3. For the chosen `trustmemory.duckdns.org`, leave its current IP alone until EC2 exists. The deployment script updates it from the EC2 host and waits for DNS before Caddy starts.
+4. Copy your DuckDNS **token** privately (put it in `.env.production` on the EC2 server only). Bootstrap installs a boot and 15-minute updater even if the private config is created later.
 5. (Alternative) If you own a domain, create an `A` record pointing to `PublicIp` and leave `DUCKDNS_SUBDOMAIN` / `DUCKDNS_TOKEN` blank.
 
 ---
@@ -116,9 +125,17 @@ Wait until UserData finishes initializing directories (usually < 1 min), then cl
 ```bash
 git clone https://github.com/Thiyaga1586/TrustMemory.git /srv/trustmemory/app
 cd /srv/trustmemory/app
+APPROVED_SHA='paste-the-full-40-character-reviewed-PR-4-commit-SHA-here'
+git fetch origin --tags --prune
+git checkout --detach "$APPROVED_SHA"
+test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
 ```
 
-> Make sure the repository is set to **Public** on GitHub (or use a read-only deploy token if still private).
+The repository was confirmed public on 2026-12-27, and anonymous HTTPS Git access
+worked. No deploy key, token, or GitHub login is needed for this clone. The SHA
+above is filled **after PR #4 is reviewed**; never substitute the moving branch
+name or unreviewed PR head. As of preparation, PR #4 is open with no submitted
+review, so the approved SHA has not been selected.
 
 Generate strong API keys and SHA-256 hashes (so plaintext keys never sit on disk):
 
@@ -142,7 +159,7 @@ for principal, role_list, agent_id in roles:
         item["agent_id"] = agent_id
     entries.append(item)
 print("\n=== PASTE THIS SINGLE LINE INTO MEMORY_API_KEYS IN .env.production ===")
-print("MEMORY_API_KEYS=" + json.dumps(entries, separators=(",", ":")))
+print("MEMORY_API_KEYS='" + json.dumps(entries, separators=(",", ":")) + "'")
 PY
 ```
 
@@ -155,11 +172,11 @@ nano /srv/trustmemory/env/.env.production
 ```
 
 Fill in these values:
-- `DOMAIN=<your-subdomain>.duckdns.org`
+- `DOMAIN=trustmemory.duckdns.org`
 - `ACME_EMAIL=<your-email>`
-- `DUCKDNS_SUBDOMAIN=<your-subdomain>` (without `.duckdns.org`)
+- `DUCKDNS_SUBDOMAIN=trustmemory`
 - `DUCKDNS_TOKEN=<your-duckdns-token>`
-- `CORS_ORIGINS=https://<your-subdomain>.duckdns.org`
+- `CORS_ORIGINS=https://trustmemory.duckdns.org`
 - `LLM_API_KEY=<your-groq-api-key>`
 - `MEMORY_API_KEYS=<single-line JSON printed above>`
 
@@ -179,7 +196,7 @@ Log out and SSH back in once so your `ubuntu` session picks up the `docker` grou
 
 ```bash
 cd /srv/trustmemory/app
-bash deploy/aws/deploy.sh main
+bash deploy/aws/deploy.sh "$APPROVED_SHA"
 ```
 
 Run automated post-deployment verification:

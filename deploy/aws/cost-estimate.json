@@ -1,0 +1,30 @@
+{
+  "region": "ap-south-1",
+  "pricing_checked_utc": "2026-12-27",
+  "basis": "Public Linux on-demand rates before credits, tax, additional traffic, snapshots and Groq",
+  "monthly": [
+    {
+      "instance": "t3.small",
+      "hours": 730,
+      "storage_gib": 30,
+      "ec2_usd": "16.35",
+      "ebs_usd": "2.74",
+      "ipv4_usd": "3.65",
+      "total_usd": "22.74",
+      "months_per_100_usd": "4.40"
+    },
+    {
+      "instance": "t3.medium",
+      "hours": 730,
+      "storage_gib": 30,
+      "ec2_usd": "32.70",
+      "ebs_usd": "2.74",
+      "ipv4_usd": "3.65",
+      "total_usd": "39.09",
+      "months_per_100_usd": "2.56"
+    }
+  ],
+  "budget_usd": "25.00",
+  "credit_balance_last_checked_usd": "100.00",
+  "warning": "Estimate only; budget alerts are delayed and do not enforce a spending cap."
+}
