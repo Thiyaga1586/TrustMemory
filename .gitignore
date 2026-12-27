@@ -21,6 +21,7 @@ frontend/.vite/
 .env
 .env.*
 !.env.example
+!deploy/aws/.env.production.example
 
 # Editors / OS
 .vscode/
