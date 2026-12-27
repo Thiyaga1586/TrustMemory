@@ -12,7 +12,7 @@ Our defensible engineering contribution is the **integrated, executable combinat
 1. **Verified Applicability Contracts** — explicit machine-readable validity envelopes separating correctness from performance claims, where missing/unknown fields never act as wildcards.
 2. **Counterfactual Transfer Gate** — a deterministic 3-way decision layer (`DIRECT_TRANSFER` / `PROBE_REQUIRED` / `ABSTAIN`) executing isolated disposable-SQLite probes before trusting near-boundary transfers.
 3. **Lineage-Complete Recovery** — real dependency-graph invalidation propagating revocation to derived lessons, agent-held delivery receipts, and dependent decisions with measured **State**, **Holder**, and **Decision** closure.
-4. **Independence-Aware Evidence** — lineage-deduplicated corroboration so echoed/copied agent claims cannot masquerade as independent verification.
+4. **Independence-Aware Evidence (evaluation helper)** — `assess_evidence_independence` is evaluated in an adversarial echo-amplification scenario (`transfer_safety`); it is not yet enforced inside the live verification admission path.
 
 ## Literature Comparison Matrix (Primary 2025–2026 Sources)
 
@@ -38,7 +38,7 @@ Our defensible engineering contribution is the **integrated, executable combinat
   - `ApplicabilityContract` built from real `EvidenceStore` observations (`unknown` never wildcards).
   - `CounterfactualTransferGate` (`DIRECT_TRANSFER` / `PROBE_REQUIRED` / `ABSTAIN`) with isolated SQLite sandbox probing and persisted `TransferDecisionTrace`.
   - `LineageStore` tracking real `DERIVED_FROM`, `DELIVERED_TO`, and `DECIDED_WITH` edges with BFS cascading revocation and `state_closure`, `holder_closure`, and `decision_closure` metrics.
-  - `assess_evidence_independence` rejecting echoed/LLM-only consensus.
+  - `assess_evidence_independence` rejecting echoed/LLM-only consensus *(implemented as an evaluated mechanism helper in `transfer_safety`; not yet enforced in the live admission path)*.
   - `trustmemory_transfer_safety_v1` benchmark + 3 ablations + 4-part judge demonstration script.
 
 *Note: We explicitly avoid claiming global scientific "first" novelty. The contribution is a grounded, reproducible systems synthesis demonstrated on executable database tasks.*

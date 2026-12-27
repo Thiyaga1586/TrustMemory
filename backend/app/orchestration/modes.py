@@ -1202,6 +1202,32 @@ class ModeService:
             except Exception as exc:
                 limitations.append(f"applicability_contract_error:{type(exc).__name__}")
 
+            # Record explicit DERIVED_FROM lineage only when this child lesson was genuinely
+            # built by applying the parent lesson's action (never mere prompt co-occurrence).
+            if (
+                applied_result is not None
+                and applied_result.lesson.lesson_id != verified.candidate.lesson_id
+                and applied_result.lesson_draft.action.action_id
+                == verified.candidate.draft.action.action_id
+            ):
+                try:
+                    self.lineage_store.record_derivation(
+                        parent_lesson_id=applied_result.lesson.lesson_id,
+                        parent_version=applied_result.lesson.version,
+                        child_lesson_id=verified.candidate.lesson_id,
+                        child_version=verified.candidate.version,
+                        reason=(
+                            f"Derived during Mode 2 run {run_id} applying "
+                            f"{applied_result.lesson.lesson_id}@v{applied_result.lesson.version}"
+                        ),
+                    )
+                    limitations.append(
+                        f"derived_from:{applied_result.lesson.lesson_id}@v{applied_result.lesson.version}"
+                        f"->{verified.candidate.lesson_id}@v{verified.candidate.version}"
+                    )
+                except Exception as exc:
+                    limitations.append(f"lineage_derivation_error:{type(exc).__name__}")
+
         return build_mode_result(
             mode=mode,
             request_id=request_id,

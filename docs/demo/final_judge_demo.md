@@ -23,7 +23,7 @@
 - [ ] **Repository switched to Public** on GitHub and verified in an incognito browser window.
 - [ ] **Backend started cleanly:** `/health` returns HTTP `200`, `/api/v1/dependencies` shows live/configured dependencies, `/api/v1/transfer/decisions` loads.
 - [ ] **Frontend started cleanly:** all six areas load with zero console errors; Evaluation Center shows both separate studies.
-- [ ] **Replay pair loaded:** `Workspace → Inspect knowledge transfer → Recorded replay → Experiment artifacts` with **both** `data/evaluation/final-live-groq-evidence-bounded/raw_redacted.json` and `summary.json` (`run_id=20261226T112934Z`).
+- [ ] **Replay pair loaded (tracked in Git!):** `Workspace → Inspect knowledge transfer → Recorded replay → Experiment artifacts` with **both** `demo_evidence/live-groq-20261226T112934Z/raw_redacted.json` and `summary.json` (`run_id=20261226T112934Z`, source SHA `73a1c98`).
 - [ ] **Replay verified before hitting record:** Alpha (`gpt-oss-120b`), Beta (`gpt-oss-20b`), `lesson_88ec502eaa9843b68be24c0b8f99031e@v1`, `DIRECT TRANSFER`, `9.88×`, `Wrong workload` withheld, `RECORDED` badge visible.
 - [ ] **Zero secrets visible:** no `.env`, no API keys, no hidden terminal prompts in frame.
 - [ ] **Final video:** `2:00–3:00` duration, uploaded publicly (unlisted/public, accessible without login), and URL added to `README.md`.

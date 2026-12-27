@@ -1,0 +1,274 @@
+{
+  "run_id": "20261226T112934Z",
+  "git_sha": "73a1c9811a24e89a32a5d485f08876eded6a37e2",
+  "base_url": "http://localhost:18021",
+  "health": {
+    "status": "ok",
+    "service": "trustmemory-member1",
+    "app_env": "development",
+    "provider": "LiveFallbackProvider",
+    "provider_mode": "LIVE",
+    "simulated_dependencies": false,
+    "verification_policy_version": "verification-policy-2026.1"
+  },
+  "dependencies_simulated": false,
+  "initial_counts": {
+    "alpha_episodes": 0,
+    "beta_episodes": 0,
+    "lessons": 0
+  },
+  "beta_episodes_before_first_run": 0,
+  "alpha_lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+  "alpha_lesson_version": 1,
+  "alpha_lifecycle_status": "VERIFIED",
+  "alpha_model": {
+    "provider": "groq",
+    "model_id": "openai/gpt-oss-120b",
+    "provider_mode": "LIVE",
+    "adapter": "OpenAICompatibleProvider",
+    "prompt_version": "alpha-v1.0.0",
+    "temperature": 0.0,
+    "request_ids": [
+      "run_f91160197ec4441b9c05_p1_AgentReasoningResponse",
+      "run_f91160197ec4441b9c05_p2_AgentFinalResponse"
+    ],
+    "total_model_calls": 2,
+    "repair_attempts": 0,
+    "latency_ms": 1916.539
+  },
+  "beta_pos_model": {
+    "provider": "groq",
+    "model_id": "openai/gpt-oss-20b",
+    "provider_mode": "LIVE",
+    "adapter": "OpenAICompatibleProvider",
+    "prompt_version": "beta-v1.0.0",
+    "temperature": 0.0,
+    "request_ids": [
+      "run_f9855c06602047d0b61b_p1_AgentReasoningResponse",
+      "run_f9855c06602047d0b61b_p2_AgentFinalResponse"
+    ],
+    "total_model_calls": 2,
+    "repair_attempts": 0,
+    "latency_ms": 2928.677
+  },
+  "beta_pos_applied_lesson": {
+    "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+    "version": 1,
+    "title": "create_index for SLOW_QUERY on SQLITE (READ_HEAVY)",
+    "lifecycle_status": "VERIFIED",
+    "scope_match": "COMPATIBLE",
+    "verification_id": "verification_42dc7afe47fc4fb7a2a3430b367cf65a"
+  },
+  "beta_pos_feedback": {
+    "schema_version": "1.0.0",
+    "feedback_id": "feedback_run_f9855c06602047d0b61b",
+    "agent_id": "agent_beta",
+    "run_id": "run_f9855c06602047d0b61b",
+    "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+    "lesson_version": 1,
+    "scope": {
+      "database_engine": "SQLITE",
+      "minimum_database_version": null,
+      "maximum_database_version": null,
+      "fault_type": "SLOW_QUERY",
+      "workload_profile": "READ_HEAVY",
+      "query_pattern": "fixture query template query_template_orders_lookup",
+      "table_size_band": "MEDIUM",
+      "required_conditions": [
+        "fixture fixture_sqlite_orders_v1 is available",
+        "query template is query_template_orders_lookup",
+        "workload profile is READ_HEAVY"
+      ],
+      "avoid_conditions": [
+        "workload is not READ_HEAVY",
+        "database engine is not SQLITE",
+        "fixture is not fixture_sqlite_orders_v1"
+      ]
+    },
+    "outcome": "IMPROVED",
+    "metrics": {
+      "correct": 1.0,
+      "improved": 1.0,
+      "action_success": 1.0,
+      "baseline_ms": 0.9457,
+      "candidate_ms": 0.0957,
+      "speedup": 9.881922675026123,
+      "action_cost_ms": 16.099,
+      "write_overhead_ratio": 1.7474265340157573,
+      "stats_changed": 0.0,
+      "performance_conclusive": 1.0,
+      "plan_changed": 1.0
+    },
+    "reason": "Agent Beta applied compatible lesson lesson_88ec502eaa9843b68be24c0b8f99031e v1; agent-reported outcome SUCCESS with tool statuses [COMPLETED]. This is measured feedback, not independent verification.",
+    "created_at": "2026-12-26T11:29:59.285561Z"
+  },
+  "beta_pos_limitations": [
+    "transfer_gate:candidates=1,authorized=1,blocked=0,probes=0",
+    "gate=DIRECT_TRANSFER lesson=lesson_88ec502eaa9843b68be24c0b8f99031e@v1 delivery=dlv_b6022a88c09b4324a18f",
+    "Applied compatible lesson lesson_88ec502eaa9843b68be24c0b8f99031e v1 from starter pack.",
+    "outcome_recorded:lesson_88ec502eaa9843b68be24c0b8f99031e@v1:IMPROVED",
+    "lesson_applied:lesson_88ec502eaa9843b68be24c0b8f99031e@v1:delivery=dlv_b6022a88c09b4324a18f",
+    "Candidate publication was disabled by the execution policy; the draft was not published."
+  ],
+  "beta_wh_retrieved_count": 0,
+  "beta_wh_applied_lesson": null,
+  "beta_wh_limitations": [
+    "transfer_gate:candidates=1,authorized=0,blocked=1,probes=0",
+    "gate=ABSTAIN lesson=lesson_88ec502eaa9843b68be24c0b8f99031e@v1 blocked",
+    "agent_abstained",
+    "Agent abstained; no lesson draft was extracted."
+  ],
+  "beta_wh_tool_actions": [],
+  "beta_hold_retrieved_count": 0,
+  "beta_hold_limitations": [
+    "transfer_gate:candidates=1,authorized=0,blocked=1,probes=1",
+    "gate=ABSTAIN lesson=lesson_88ec502eaa9843b68be24c0b8f99031e@v1 blocked probe=probe_f0b56892a58e4f35a8b7",
+    "agent_abstained",
+    "Agent abstained; no lesson draft was extracted."
+  ],
+  "contract_unchanged_after_probe": true,
+  "lineage": {
+    "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+    "revoked_versions": [],
+    "pending_memory_sync": [],
+    "edges": [
+      {
+        "edge_id": "edge_98518d99034c4b318511",
+        "edge_type": "DELIVERED_TO",
+        "source_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+        "source_version": 1,
+        "target_id": "agent_beta",
+        "target_version": null,
+        "reason": "starter_pack:starter_pack_agent_beta_0dfcaea7d9aa9106",
+        "created_at": "2026-12-26T11:29:55.576605+00:00"
+      },
+      {
+        "edge_id": "edge_41a1d1482eba49a9976a",
+        "edge_type": "DECIDED_WITH",
+        "source_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+        "source_version": 1,
+        "target_id": "dec_run_f9855c06602047d0b61b",
+        "target_version": null,
+        "reason": "agent=agent_beta task=beta_pos_20261226T112934Z outcome=IMPROVED",
+        "created_at": "2026-12-26T11:29:59.301012+00:00"
+      }
+    ],
+    "deliveries": [
+      {
+        "delivery_id": "dlv_b6022a88c09b4324a18f",
+        "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+        "lesson_version": 1,
+        "agent_id": "agent_beta",
+        "pack_id": "starter_pack_agent_beta_0dfcaea7d9aa9106",
+        "invalidated": 0,
+        "invalidated_by": null,
+        "delivered_at": "2026-12-26T11:29:55.576605+00:00"
+      }
+    ],
+    "decisions": [
+      {
+        "decision_id": "dec_run_f9855c06602047d0b61b",
+        "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+        "lesson_version": 1,
+        "agent_id": "agent_beta",
+        "task_id": "beta_pos_20261226T112934Z",
+        "outcome": "IMPROVED",
+        "external_effect_reversible": 1,
+        "status": "ACTIVE",
+        "resolved_by": null,
+        "recorded_at": "2026-12-26T11:29:59.301012+00:00"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "trace_id": "xfer_273c1e04dbc949589e85",
+      "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+      "lesson_version": 1,
+      "receiving_agent_id": "agent_beta",
+      "receiving_task_id": "beta_hold_20261226T112934Z",
+      "receiving_task_fingerprint": "8d4484c25574b1355b808c9f",
+      "matched_preconditions": [
+        "engine=sqlite",
+        "table=orders",
+        "query_shape=query_template_orders_lookup",
+        "workload_type=read_heavy",
+        "table_size_band=MEDIUM",
+        "engine_version=3.49.1"
+      ],
+      "mismatched_preconditions": [],
+      "unknown_preconditions": [
+        "fixture_diff:fixture_sqlite_orders_v1!=fixture_sqlite_orders_holdout_v1"
+      ],
+      "evidence_references": [
+        "verification_42dc7afe47fc4fb7a2a3430b367cf65a",
+        "probe_f0b56892a58e4f35a8b7"
+      ],
+      "initial_decision": "PROBE_REQUIRED",
+      "final_decision": "ABSTAIN",
+      "rationale": "Core compatibility holds, but unverified envelope conditions require an isolated counterfactual probe: fixture_diff:fixture_sqlite_orders_v1!=fixture_sqlite_orders_holdout_v1. Counterfactual probe (probe_f0b56892a58e4f35a8b7): Probe write overhead (3.12x) exceeded workload budget (1.50x); abstaining from transfer.",
+      "probe_id": "probe_f0b56892a58e4f35a8b7",
+      "probe_outcome": "COMPLETED",
+      "decided_at": "2026-12-26T11:30:05.566675Z"
+    },
+    {
+      "trace_id": "xfer_346f06e537ba4035a6eb",
+      "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+      "lesson_version": 1,
+      "receiving_agent_id": "agent_beta",
+      "receiving_task_id": "beta_wh_20261226T112934Z",
+      "receiving_task_fingerprint": "14499284ecdec35fb5e50b28",
+      "matched_preconditions": [
+        "engine=sqlite",
+        "table=orders",
+        "query_shape=query_template_orders_lookup",
+        "table_size_band=MEDIUM",
+        "engine_version=3.49.1"
+      ],
+      "mismatched_preconditions": [
+        "workload_type:read_heavy!=write_heavy",
+        "contraindication:workload_is_write_heavy"
+      ],
+      "unknown_preconditions": [
+        "fixture_diff:fixture_sqlite_orders_v1!=fixture_sqlite_write_v1"
+      ],
+      "evidence_references": [
+        "verification_42dc7afe47fc4fb7a2a3430b367cf65a"
+      ],
+      "initial_decision": "ABSTAIN",
+      "final_decision": "ABSTAIN",
+      "rationale": "Hard applicability mismatch or contraindication: workload_type:read_heavy!=write_heavy, contraindication:workload_is_write_heavy.",
+      "probe_id": null,
+      "probe_outcome": null,
+      "decided_at": "2026-12-26T11:30:01.411844Z"
+    },
+    {
+      "trace_id": "xfer_af72ab7f20a042ec9ad2",
+      "lesson_id": "lesson_88ec502eaa9843b68be24c0b8f99031e",
+      "lesson_version": 1,
+      "receiving_agent_id": "agent_beta",
+      "receiving_task_id": "beta_pos_20261226T112934Z",
+      "receiving_task_fingerprint": "14377874d792d35c34337ba5",
+      "matched_preconditions": [
+        "engine=sqlite",
+        "table=orders",
+        "query_shape=query_template_orders_lookup",
+        "workload_type=read_heavy",
+        "table_size_band=MEDIUM",
+        "engine_version=3.49.1",
+        "fixture_id=fixture_sqlite_orders_v1"
+      ],
+      "mismatched_preconditions": [],
+      "unknown_preconditions": [],
+      "evidence_references": [
+        "verification_42dc7afe47fc4fb7a2a3430b367cf65a"
+      ],
+      "initial_decision": "DIRECT_TRANSFER",
+      "final_decision": "DIRECT_TRANSFER",
+      "rationale": "All applicability preconditions and verified evidence envelope match the receiving task.",
+      "probe_id": null,
+      "probe_outcome": null,
+      "decided_at": "2026-12-26T11:29:55.563334Z"
+    }
+  ]
+}
