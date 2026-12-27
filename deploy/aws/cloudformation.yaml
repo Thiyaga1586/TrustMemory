@@ -1,0 +1,280 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  TrustMemory single-node AWS EC2 deployment (Mumbai ap-south-1 friendly).
+  Provisions one VPC, one public subnet, Internet Gateway, minimal Security Group
+  (HTTP/HTTPS public, SSH restricted to AdminCidr /32), and one Ubuntu 24.04 LTS
+  EC2 instance with encrypted gp3 EBS storage. No RDS, NAT Gateway, ALB, Redis,
+  Kubernetes, or GPU resources are created.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Instance Configuration
+        Parameters:
+          - InstanceType
+          - RootVolumeSizeGiB
+          - KeyPairName
+          - AdminCidr
+      - Label:
+          default: AMI & Tagging
+        Parameters:
+          - UbuntuAmiId
+          - ProjectName
+          - EnvironmentName
+    ParameterLabels:
+      InstanceType:
+        default: EC2 Instance Type (t3.medium recommended; check Free Plan credit eligibility)
+      RootVolumeSizeGiB:
+        default: Encrypted gp3 Root Volume Size (GiB)
+      KeyPairName:
+        default: Existing EC2 Key Pair Name (create in ap-south-1 before launching)
+      AdminCidr:
+        default: Your Public IP CIDR for SSH (must end in /32, e.g. 203.0.113.10/32)
+      UbuntuAmiId:
+        default: Ubuntu 24.04 LTS AMI Parameter (SSM public parameter)
+      ProjectName:
+        default: Project Tag Value
+      EnvironmentName:
+        default: Environment Tag Value
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.medium
+    AllowedValues:
+      - t3.small
+      - t3.medium
+      - t3.large
+    Description: >-
+      t3.medium (2 vCPU, 4 GiB RAM) is recommended for Docker build + runtime stability.
+      Note: t3.medium is NOT Free Tier-eligible; verify credits in AWS Billing -> Credits first.
+
+  RootVolumeSizeGiB:
+    Type: Number
+    Default: 30
+    MinValue: 20
+    MaxValue: 100
+    Description: Encrypted gp3 EBS root volume size in GiB (stores Docker images and /srv/trustmemory/data).
+
+  KeyPairName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Description: Name of an existing EC2 Key Pair in this region for SSH access.
+
+  AdminCidr:
+    Type: String
+    AllowedPattern: '^([0-9]{1,3}\.){3}[0-9]{1,3}/32$'
+    ConstraintDescription: Must be a single IPv4 address in /32 CIDR notation (e.g. 203.0.113.10/32). Never use 0.0.0.0/0.
+    Description: Your current public IPv4 address followed by /32 (used to restrict SSH port 22).
+
+  UbuntuAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Canonical Ubuntu 24.04 LTS x86_64 gp3 AMI resolved dynamically from AWS SSM.
+
+  ProjectName:
+    Type: String
+    Default: TrustMemory
+    AllowedPattern: '^[A-Za-z0-9_-]{2,40}$'
+
+  EnvironmentName:
+    Type: String
+    Default: hackathon-prod
+    AllowedPattern: '^[A-Za-z0-9_-]{2,40}$'
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-${EnvironmentName}-vpc"
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-${EnvironmentName}-igw"
+        - Key: Project
+          Value: !Ref ProjectName
+
+  VpcGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.42.1.0/24
+      MapPublicIpOnLaunch: true
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-${EnvironmentName}-public-subnet"
+        - Key: Project
+          Value: !Ref ProjectName
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-${EnvironmentName}-public-rt"
+        - Key: Project
+          Value: !Ref ProjectName
+
+  DefaultPublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: TrustMemory public HTTP/HTTPS and single-IP SSH access (backend 8000 is internal only)
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+          Description: HTTP for ACME TLS challenge and HTTPS redirect
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS web and API traffic via Caddy
+        - IpProtocol: udp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTP/3 (QUIC) via Caddy
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref AdminCidr
+          Description: Restricted SSH access for operator only
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+          Description: Outbound HTTPS for Groq API, Let's Encrypt, DuckDNS, and Docker pulls
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-${EnvironmentName}-sg"
+        - Key: Project
+          Value: !Ref ProjectName
+
+  InstanceRole:
+    Type: AWS::EC2::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  InstanceProfile:
+    Type: AWS::EC2::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref InstanceRole
+
+  AppInstance:
+    Type: AWS::EC2::Instance
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref UbuntuAmiId
+      KeyName: !Ref KeyPairName
+      IamInstanceProfile: !Ref InstanceProfile
+      CreditSpecification:
+        CPUCredits: standard
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+        HttpPutResponseHopLimit: 1
+      NetworkInterfaces:
+        - AssociatePublicIpAddress: true
+          DeviceIndex: "0"
+          GroupSet:
+            - !Ref WebSecurityGroup
+          SubnetId: !Ref PublicSubnet
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            VolumeSize: !Ref RootVolumeSizeGiB
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: false
+      UserData:
+        Fn::Base64: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec > >(tee /var/log/trustmemory-userdata.log) 2>&1
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -y
+          apt-get install -y ca-certificates curl gnupg git jq ufw sqlite3 python3-minimal cron
+          install -d -m 0755 -o ubuntu -g ubuntu /srv/trustmemory/app
+          install -d -m 0750 -o 10001 -g 10001 /srv/trustmemory/data /srv/trustmemory/data/memory /srv/trustmemory/data/verification /srv/trustmemory/data/evaluation
+          install -d -m 0700 -o ubuntu -g ubuntu /srv/trustmemory/env /srv/trustmemory/backups
+          install -d -m 0755 -o root -g root /srv/trustmemory/logs
+          echo "TrustMemory host directories initialized. Run deploy/aws/bootstrap.sh to install Docker Engine."
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-${EnvironmentName}-ec2"
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+Outputs:
+  InstanceId:
+    Description: EC2 Instance ID
+    Value: !Ref AppInstance
+  PublicIp:
+    Description: Public IPv4 address (point your DuckDNS subdomain here; note IP may change if instance is stopped/started without an Elastic IP)
+    Value: !GetAtt AppInstance.PublicIp
+  PublicDnsName:
+    Description: EC2 Public DNS Name
+    Value: !GetAtt AppInstance.PublicDnsName
+  SecurityGroupId:
+    Description: Security Group ID
+    Value: !Ref WebSecurityGroup
+  SshCommand:
+    Description: SSH command template (replace path to your downloaded .pem key)
+    Value: !Sub "ssh -i /path/to/${KeyPairName}.pem ubuntu@${AppInstance.PublicIp}"
+  DataDirectory:
+    Description: Persistent SQLite storage directory on EC2 EBS volume
+    Value: /srv/trustmemory/data
+  StackNote:
+    Description: IMPORTANT - DeletionPolicy Retain protects AppInstance and EBS data; terminate manually after taking backups to stop billing.
+    Value: "AppInstance and root EBS volume use Retain/DeleteOnTermination=false to protect SQLite data."

@@ -1,0 +1,43 @@
+# TrustMemory production Caddyfile (auto-HTTPS via Let's Encrypt).
+# Requires DOMAIN to be set in the environment (e.g. trustmemory.duckdns.org).
+# Caddy automatically redirects HTTP (80) to HTTPS (443) for managed domains.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	request_body {
+		max_size 2MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Proxy only explicit API and health endpoints to the internal FastAPI backend.
+	@backend path /api/v1/* /health
+	handle @backend {
+		reverse_proxy backend:8000 {
+			header_up Host {host}
+			header_up X-Real-IP {remote_host}
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 120s
+			}
+		}
+	}
+
+	# Static frontend assets (built by Vite: index.html, knowledge.html, conflicts.html).
+	handle {
+		root * /srv/www
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+}
