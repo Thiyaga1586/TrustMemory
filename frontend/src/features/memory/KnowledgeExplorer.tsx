@@ -54,7 +54,8 @@ export function KnowledgeExplorer() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const status = useRemote((signal) => api.status(signal), [api]);
+  const hasKey = Boolean(apiKey);
+  const status = useRemote((signal) => api.status(signal), [api], hasKey);
   const results = useRemote(
     (signal) =>
       api.explore(
@@ -62,6 +63,7 @@ export function KnowledgeExplorer() {
         signal,
       ),
     [api, filters, offset],
+    hasKey,
   );
   useEffect(()=>{const refresh=()=>results.reload();window.addEventListener('trustmemory:lesson-revoked',refresh);return()=>window.removeEventListener('trustmemory:lesson-revoked',refresh)},[results.reload]);
 
@@ -79,7 +81,7 @@ export function KnowledgeExplorer() {
   const visible=results.data?.lessons.filter(x=>(!engine||x.record.draft.scope.database_engine===engine)&&(!workload||x.record.draft.scope.workload_profile===workload)&&(!action||x.record.draft.action.action_id===action))??[];
   const localFilters=Boolean(engine||workload||action);
   const searching = filters.q.length > 0;
-  const needsKey = isAuthError(status.error) || isAuthError(results.error);
+  const needsKey = !hasKey || isAuthError(status.error) || isAuthError(results.error);
 
   return (
     <MemoryShell
@@ -186,6 +188,12 @@ export function KnowledgeExplorer() {
               <h3>{searching ? `Results for “${filters.q}”` : "Lessons"}</h3>
               {results.loading && results.data ? <span className="muted small">Updating…</span> : null}
             </div>
+            {!hasKey ? (
+              <EmptyState>
+                <p>Persisted production memory requires an evaluator API key in API access settings above.</p>
+                <p><a className="text-link" href="/?page=agents">Run an isolated live Groq experiment without credentials →</a></p>
+              </EmptyState>
+            ) : null}
             {results.loading && !results.data ? <Loading label="Loading lessons…" /> : null}
             {results.error ? (
               <RemoteError error={results.error} title="Could not load lessons" onRetry={results.reload} />

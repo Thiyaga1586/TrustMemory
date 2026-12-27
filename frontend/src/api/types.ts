@@ -261,3 +261,36 @@ export interface ErrorEnvelope {
   };
   correlation_id: string;
 }
+
+export interface PublicDemoBudget {
+  max_concurrent: number;
+  active_runs: number;
+  ip_per_minute_limit: number;
+  ip_per_hour_limit: number;
+  global_per_minute_limit: number;
+  global_per_day_limit: number;
+  remaining_today: number;
+}
+
+export interface PublicDemoCatalogResponse {
+  fixtures: Array<Record<string, unknown>>;
+  runbooks: Array<{ runbook_id: string; title: string; [key: string]: unknown }>;
+  provider: string;
+  provider_mode: ProviderMode;
+  simulated: boolean;
+  limits: PublicDemoBudget;
+}
+
+export interface PublicDemoExperimentResponse {
+  isolated_workspace: boolean;
+  provider: string;
+  provider_mode: ProviderMode;
+  primary: ModeResult;
+  evidence: Array<{ record: Record<string, unknown>; payload: Record<string, unknown> }>;
+  beta: ModeResult | null;
+  beta_evidence: Array<{ record: Record<string, unknown>; payload: Record<string, unknown> }>;
+  transfer_decisions: Array<Record<string, unknown>>;
+  contract: Record<string, unknown> | null;
+  lineage: Record<string, unknown> | null;
+  budget: PublicDemoBudget;
+}

@@ -5,6 +5,7 @@ import { Badge, ModeBadge, StatusBadge } from "../../components/shared/Badge";
 import { ErrorBanner } from "../../components/shared/ErrorBanner";
 import { ResultView } from "../../components/shared/ResultView";
 import { SimulationNotice } from "../../components/shared/SimulationNotice";
+import { apiKeyStore } from "../memory/api";
 import { clonePayload, defaultMode2Request, defaultMode3Request } from "../modes/defaults";
 
 function freshKey(prefix: string): string {
@@ -36,6 +37,7 @@ export function AgentsWorkspace({ onOpenMode }: { onOpenMode?: (mode: "mode1" | 
   const [runResult, setRunResult] = useState<ModeResult | null>(null);
   const [runError, setRunError] = useState<ApiError | Error | null>(null);
   const [runAgentLabel, setRunAgentLabel] = useState<string>("");
+  const hasApiKey = Boolean(apiKeyStore.get());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -188,7 +190,8 @@ export function AgentsWorkspace({ onOpenMode }: { onOpenMode?: (mode: "mode1" | 
                 <button
                   type="button"
                   className={`btn ${agent.enabled ? "btn-danger-outline" : "btn-primary"}`}
-                  disabled={busyAgent === agent.agent_id}
+                  disabled={!hasApiKey || busyAgent === agent.agent_id}
+                  title={hasApiKey ? undefined : "Enter an API key in Connection settings to toggle agent availability."}
                   onClick={() => void toggleAgent(agent)}
                 >
                   {busyAgent === agent.agent_id ? "Updating..." : agent.enabled ? "Disable" : "Enable"}
@@ -196,7 +199,8 @@ export function AgentsWorkspace({ onOpenMode }: { onOpenMode?: (mode: "mode1" | 
                 <button
                   type="button"
                   className="btn"
-                  disabled={runningAgent === agent.agent_id}
+                  disabled={!hasApiKey || runningAgent === agent.agent_id}
+                  title={hasApiKey ? undefined : "Enter an API key in Connection settings to run direct authenticated tasks."}
                   onClick={() => void runDefault(agent)}
                 >
                   {runningAgent === agent.agent_id
