@@ -156,5 +156,12 @@ silently move to t3.medium or disable functionality to fix a capacity failure.
 Before creating resources the owner must approve this exact plan and provide a
 real budget-alert email address (the placeholder `[email address]` is not usable),
 the private DuckDNS token through the server setup, and the private Groq key.
-The hostname is already confirmed. Merge the reviewed fix PR and pin the deployed commit. No
+The hostname is already confirmed. PR #4 must receive review before selecting
+its final full commit SHA. The public repository supports anonymous HTTPS clone;
+no GitHub deploy key or access token is needed. Clone, check out that exact SHA,
+and pass it to deploy.sh. The script rejects branch names, missing SHAs, and
+checkout mismatches. A new commit after review needs re-review before it can be
+the approved deployment SHA. Do not deploy the present PR head solely because it
+is the latest branch version. Merge is a separate operation and is not yet
+authorized. No
 creation, IAM mutation, plan upgrade or deployment is authorized by this document.

@@ -8,8 +8,8 @@ DescribeInstanceTypes, GetProducts, GetAccountPlanState and ValidateTemplate.
 
 | Check | Result |
 |---|---|
-| Full backend suite, including deployment tests | 832 passed; 3 existing Pydantic serializer warnings |
-| New deployment checks | 21 passed; previous safety checks plus matching DuckDNS settings, accepted/rejected responses, DNS resolution wait and updater-before-container sequence |
+| Full backend suite, including deployment tests | 837 passed; 3 existing Pydantic serializer warnings; rerun after pinned-commit change |
+| Focused deployment checks | 27 passed; previous safety checks plus matching DuckDNS settings, updater checks, full-SHA requirement and detached checkout |
 | Frontend unit tests | 21 passed |
 | TypeScript and production build | Passed |
 | Production build with NODE_OPTIONS=--max-old-space-size=768 | Passed |
@@ -46,6 +46,9 @@ persistence and actual budget email delivery remain target-host acceptance gates
 No fresh live-provider or browser journey is claimed by this configuration change.
 DuckDNS calls in unit tests are mocked; the real DuckDNS token, EC2 public IP,
 DNS propagation and public Caddy certificate require the approved target host.
+The repository was confirmed PUBLIC through GitHub and anonymous HTTPS Git read
+succeeded. PR #4 remains open without a submitted review. Deployment now demands
+an exact full SHA, but deciding which SHA has been reviewed remains a human gate.
 
 cfn-lint, explicit local security invariants and AWS ValidateTemplate are separate
 checks; cfn-guard was not run. ValidateTemplate does not prove quotas, capacity,

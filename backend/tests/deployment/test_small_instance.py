@@ -102,9 +102,10 @@ def test_deploy_runs_sequential_builds_and_preserves_release_tag(tmp_path):
     bins = tmp_path / "bin"
     bins.mkdir()
     command_log = tmp_path / "commands"
+    approved_sha = "b" * 40
     commands = {
         "stat": "echo 600",
-        "git": 'if [ "$1" = rev-parse ]; then echo abc123release; elif [ "$1" = show-ref ]; then exit 1; fi',
+        "git": f'if [ "$1" = rev-parse ]; then if [ "$2" = HEAD ]; then echo {approved_sha}; else echo {approved_sha[:12]}; fi; fi',
         "sudo": 'if [ "$1" = tee ]; then shift; exec tee "$@"; fi; exit 0',
         "docker": 'echo "$*" >> "$COMMAND_LOG"; if [ "$1" = inspect ]; then echo healthy; fi',
     }
@@ -116,13 +117,29 @@ def test_deploy_runs_sequential_builds_and_preserves_release_tag(tmp_path):
                TRUSTMEMORY_APP_DIR=str(app), TRUSTMEMORY_ENV_FILE=str(env_file),
                TRUSTMEMORY_DATA_DIR=str(tmp_path / "data"), TRUSTMEMORY_LOG_DIR=str(logs),
                COMMAND_LOG=str(command_log))
-    result = subprocess.run(["bash", str(scripts / "deploy.sh"), "approved-ref"], env=env, capture_output=True, text=True)
+    result = subprocess.run(["bash", str(scripts / "deploy.sh"), approved_sha], env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    assert (logs / "current_tag").read_text().strip() == "abc123release"
+    assert (logs / "current_tag").read_text().strip() == approved_sha[:12]
     calls = command_log.read_text().splitlines()
     builds = [x for x in calls if " build" in x]
     assert len(builds) == 2 and builds[0].endswith("build backend") and builds[1].endswith("build web")
     assert "synthetic-test-value" not in result.stdout + result.stderr + command_log.read_text()
+
+
+@pytest.mark.parametrize("ref", ["", "main", "fix/aws-cloudformation-release", "a" * 12, "G" * 40])
+def test_deploy_refuses_missing_or_moving_release_ref(ref, tmp_path):
+    result = subprocess.run(["bash", str(ROOT / "deploy/aws/deploy.sh"), ref],
+                            env={**os.environ, "TRUSTMEMORY_ENV_FILE": str(tmp_path / "missing")},
+                            capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "full 40-character SHA" in result.stderr
+
+
+def test_deploy_checkout_is_detached_and_has_no_branch_pull():
+    script = (ROOT / "deploy/aws/deploy.sh").read_text()
+    assert 'git checkout --detach "${REF}"' in script
+    assert 'git rev-parse HEAD' in script
+    assert "git pull" not in script
 
 
 def test_duckdns_configuration_requires_matching_private_token(tmp_path):

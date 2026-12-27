@@ -4,9 +4,13 @@ set -euo pipefail
 # Idempotent deployment script for TrustMemory on a single AWS EC2 Ubuntu host.
 # Never prints secret values from .env.production and never runs `docker compose down -v`.
 # Usage:
-#   bash deploy/aws/deploy.sh [git-ref]
+#   bash deploy/aws/deploy.sh <reviewed-full-40-character-commit-sha>
 
-REF="${1:-main}"
+REF="${1:-}"
+if [[ ! "${REF}" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "ERROR: Supply the reviewed PR commit's full 40-character SHA; branch names and defaults are not accepted." >&2
+  exit 1
+fi
 APP_DIR="${TRUSTMEMORY_APP_DIR:-/srv/trustmemory/app}"
 ENV_FILE="${TRUSTMEMORY_ENV_FILE:-/srv/trustmemory/env/.env.production}"
 DATA_DIR="${TRUSTMEMORY_DATA_DIR:-/srv/trustmemory/data}"
@@ -66,12 +70,21 @@ if [[ ! -d "${APP_DIR}/.git" ]]; then
   exit 1
 fi
 
-echo "[1/5] Fetching and checking out ref '${REF}' in ${APP_DIR}..."
+echo "[1/5] Fetching and checking out reviewed commit '${REF}' in ${APP_DIR}..."
 cd "${APP_DIR}"
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "ERROR: Repository has local changes; resolve them before switching the release commit." >&2
+  exit 1
+fi
 git fetch origin --tags --prune
-git checkout "${REF}"
-if git show-ref --verify --quiet "refs/remotes/origin/${REF}"; then
-  git pull --ff-only origin "${REF}"
+if ! git cat-file -e "${REF}^{commit}"; then
+  echo "ERROR: Reviewed commit is not available from the fetched repository." >&2
+  exit 1
+fi
+git checkout --detach "${REF}"
+if [[ "$(git rev-parse HEAD)" != "${REF}" ]]; then
+  echo "ERROR: Checked-out commit does not match the approved SHA." >&2
+  exit 1
 fi
 
 IMAGE_TAG="$(git rev-parse --short=12 HEAD)"

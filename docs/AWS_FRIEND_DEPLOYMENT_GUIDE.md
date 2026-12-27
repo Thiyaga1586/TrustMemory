@@ -125,9 +125,17 @@ Wait until UserData finishes initializing directories (usually < 1 min), then cl
 ```bash
 git clone https://github.com/Thiyaga1586/TrustMemory.git /srv/trustmemory/app
 cd /srv/trustmemory/app
+APPROVED_SHA='paste-the-full-40-character-reviewed-PR-4-commit-SHA-here'
+git fetch origin --tags --prune
+git checkout --detach "$APPROVED_SHA"
+test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
 ```
 
-> Make sure the repository is set to **Public** on GitHub (or use a read-only deploy token if still private).
+The repository was confirmed public on 2026-12-27, and anonymous HTTPS Git access
+worked. No deploy key, token, or GitHub login is needed for this clone. The SHA
+above is filled **after PR #4 is reviewed**; never substitute the moving branch
+name or unreviewed PR head. As of preparation, PR #4 is open with no submitted
+review, so the approved SHA has not been selected.
 
 Generate strong API keys and SHA-256 hashes (so plaintext keys never sit on disk):
 
@@ -188,7 +196,7 @@ Log out and SSH back in once so your `ubuntu` session picks up the `docker` grou
 
 ```bash
 cd /srv/trustmemory/app
-bash deploy/aws/deploy.sh main
+bash deploy/aws/deploy.sh "$APPROVED_SHA"
 ```
 
 Run automated post-deployment verification:

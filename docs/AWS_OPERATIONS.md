@@ -8,7 +8,7 @@ All operational commands assume SSH access to `/srv/trustmemory/app` as `ubuntu`
 | --- | --- |
 | Status snapshot (containers, DBs, backups, RAM/disk) | `bash deploy/aws/status.sh` |
 | Live verification checks (HTTPS, auth, routes, TLS) | `bash deploy/aws/verify.sh` |
-| Deploy latest `main` or a pinned tag/SHA | `bash deploy/aws/deploy.sh <git-ref>` |
+| Deploy the reviewed PR #4 commit | `bash deploy/aws/deploy.sh <full-40-character-reviewed-SHA>` |
 | WAL-safe SQLite backup | `bash deploy/aws/backup.sh` |
 | Restore from backup archive | `bash deploy/aws/restore.sh /srv/trustmemory/backups/<file>.tar.gz` |
 | Roll back to previous image tag | `bash deploy/aws/rollback.sh [tag]` |
@@ -53,7 +53,7 @@ sudo chmod 0644 /etc/cron.d/trustmemory-backup
 
 1. Generate the replacement key in Groq Console (or via Python `secrets.token_urlsafe(32)` + SHA-256 for `MEMORY_API_KEYS`).
 2. Edit `/srv/trustmemory/env/.env.production` (`chmod 600`).
-3. Run `bash /srv/trustmemory/app/deploy/aws/deploy.sh <current-tag-or-main>` to recreate the backend container with the new env.
+3. Run `bash /srv/trustmemory/app/deploy/aws/deploy.sh <full-40-character-reviewed-SHA>` to recreate the backend container with the new env.
 4. Run `bash /srv/trustmemory/app/deploy/aws/verify.sh`.
 5. Revoke the old key in Groq Console once verified.
 
