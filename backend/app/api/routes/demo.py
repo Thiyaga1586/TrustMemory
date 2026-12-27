@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
+import time
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -245,13 +246,19 @@ def run_public_demo_experiment(
                 container.settings,
                 dependency_mode="live",
                 agent_max_tool_steps=1,
-                agent_timeout_seconds=min(container.settings.agent_timeout_seconds, 30.0),
-                llm_max_retries=min(container.settings.llm_max_retries, 1),
+                agent_timeout_seconds=max(container.settings.agent_timeout_seconds, 90.0),
+                llm_max_retries=max(container.settings.llm_max_retries, 2),
                 run_store_max_entries=20,
+            )
+            demo_provider = (
+                container.provider.with_retry_limit(2)
+                if provider_desc.mode is ProviderMode.LIVE
+                and hasattr(container.provider, "with_retry_limit")
+                else container.provider
             )
             demo_container = build_container(
                 demo_settings,
-                provider=container.provider,
+                provider=demo_provider,
                 memory=LiveMemoryAdapter(memory),
                 verifier=verifier,
                 lineage_store=lineage_store,
@@ -314,6 +321,8 @@ def run_public_demo_experiment(
                 and primary.candidate is not None
                 and primary.lifecycle_status is LessonLifecycleStatus.VERIFIED
             ):
+                if provider_desc.mode is ProviderMode.LIVE:
+                    time.sleep(2.0)
                 fixture = get_fixture(request.fixture_id)
                 beta_metadata = (
                     {"fake_scenario": "use_retrieved_lesson"}
