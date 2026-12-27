@@ -1,5 +1,11 @@
 # TrustMemory — AWS Friend Deployment Guide (Single EC2 Server)
 
+> Current low-cost proposal: read [the t3.small approval plan](AWS_SMALL_INSTANCE_PLAN.md)
+> before using this older t3.medium walkthrough. The template now defaults to
+> t3.small and SSH-only administration without an instance IAM role. The separate
+> budget template must be approved, created and verified before compute. Nothing
+> in this guide authorizes AWS resource creation or a Paid Plan upgrade.
+
 This guide lets you deploy the complete **TrustMemory** application on your own AWS account using a single **Ubuntu 24.04 LTS `t3.medium` EC2 instance** in **Mumbai (`ap-south-1`)**, with **HTTPS (Caddy + Let's Encrypt)**, persistent SQLite storage on EBS, and **Groq API** inference.
 
 > **Before you start:** You do **not** need RDS, NAT Gateway, a Load Balancer, Redis, Kubernetes, or a GPU. Everything runs cleanly inside two Docker Compose containers (`backend` and `web`) on one server. Estimated cost: **~$35–45/month before taxes and extra traffic** in `ap-south-1` — review [AWS Account & Credits](AWS_ACCOUNT_AND_CREDITS.md) first.
@@ -80,7 +86,10 @@ Internet (HTTPS :443 / HTTP :80)
    - **KeyPairName:** `trustmemory-mumbai-key` (from Step 3)
    - **AdminCidr:** `<your-public-ip>/32` (never `0.0.0.0/0`)
    - Leave `UbuntuAmiId` at the default SSM parameter.
-6. Acknowledge IAM resource creation (the template creates an EC2 Instance Profile with `AmazonSSMManagedInstanceCore` only).
+6. Keep `EnableSystemsManager=false` for the proposed SSH-only profile. It creates
+   no IAM role/profile. The template contains conditional IAM resources, so
+   CloudFormation may still ask for capability acknowledgement; enabling them
+   requires separate owner approval.
 7. Click **Submit** and wait for `CREATE_COMPLETE` (~3–5 minutes).
 8. Open the **Outputs** tab and save:
    - `InstanceId`
@@ -142,7 +151,7 @@ for principal, role_list, agent_id in roles:
         item["agent_id"] = agent_id
     entries.append(item)
 print("\n=== PASTE THIS SINGLE LINE INTO MEMORY_API_KEYS IN .env.production ===")
-print("MEMORY_API_KEYS=" + json.dumps(entries, separators=(",", ":")))
+print("MEMORY_API_KEYS='" + json.dumps(entries, separators=(",", ":")) + "'")
 PY
 ```
 
