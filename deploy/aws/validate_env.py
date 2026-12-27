@@ -45,6 +45,9 @@ def validate(path: Path) -> dict[str, str]:
         raise ValueError("Invalid production hostname")
     if values["CORS_ORIGINS"] != "https://" + values["DOMAIN"]:
         raise ValueError("Production CORS origin must match the HTTPS hostname")
+    if values["DOMAIN"].endswith(".duckdns.org"):
+        if values.get("DUCKDNS_SUBDOMAIN") != values["DOMAIN"].removesuffix(".duckdns.org") or not values.get("DUCKDNS_TOKEN"):
+            raise ValueError("DuckDNS hostname requires matching subdomain and private token")
     try:
         entries = json.loads(values["MEMORY_API_KEYS"])
         if not isinstance(entries, list) or not entries:

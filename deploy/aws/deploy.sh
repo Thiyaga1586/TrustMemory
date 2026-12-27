@@ -100,6 +100,9 @@ export TRUSTMEMORY_IMAGE_TAG="${IMAGE_TAG}"
 
 # Compose parses the env file as data. Never source secrets/JSON as shell code.
 python3 "${APP_DIR}/deploy/aws/validate_env.py" "${ENV_FILE}"
+if grep -Eq '^DOMAIN=[a-zA-Z0-9-]+\.duckdns\.org$' "${ENV_FILE}"; then
+  python3 "${APP_DIR}/deploy/aws/update_duckdns.py" "${ENV_FILE}"
+fi
 
 docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" config --quiet
 # Avoid simultaneous Node/Python builds on a 2 GiB host.

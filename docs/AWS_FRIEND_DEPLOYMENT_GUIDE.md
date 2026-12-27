@@ -106,8 +106,8 @@ Caddy automatically obtains a trusted Let's Encrypt HTTPS certificate as soon as
 
 1. Go to <https://www.duckdns.org> and sign in.
 2. Create a subdomain (e.g. `trustmemory-demo` → `trustmemory-demo.duckdns.org`).
-3. Set its IP to the `PublicIp` from CloudFormation Outputs and click **update ip**.
-4. Copy your DuckDNS **token** (you will put it in `.env.production` only, so `bootstrap.sh` can keep DNS updated if your IP ever changes).
+3. For the chosen `trustmemory.duckdns.org`, leave its current IP alone until EC2 exists. The deployment script updates it from the EC2 host and waits for DNS before Caddy starts.
+4. Copy your DuckDNS **token** privately (put it in `.env.production` on the EC2 server only). Bootstrap installs a boot and 15-minute updater even if the private config is created later.
 5. (Alternative) If you own a domain, create an `A` record pointing to `PublicIp` and leave `DUCKDNS_SUBDOMAIN` / `DUCKDNS_TOKEN` blank.
 
 ---
@@ -164,11 +164,11 @@ nano /srv/trustmemory/env/.env.production
 ```
 
 Fill in these values:
-- `DOMAIN=<your-subdomain>.duckdns.org`
+- `DOMAIN=trustmemory.duckdns.org`
 - `ACME_EMAIL=<your-email>`
-- `DUCKDNS_SUBDOMAIN=<your-subdomain>` (without `.duckdns.org`)
+- `DUCKDNS_SUBDOMAIN=trustmemory`
 - `DUCKDNS_TOKEN=<your-duckdns-token>`
-- `CORS_ORIGINS=https://<your-subdomain>.duckdns.org`
+- `CORS_ORIGINS=https://trustmemory.duckdns.org`
 - `LLM_API_KEY=<your-groq-api-key>`
 - `MEMORY_API_KEYS=<single-line JSON printed above>`
 

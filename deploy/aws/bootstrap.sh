@@ -78,33 +78,19 @@ ufw allow 443/tcp comment 'HTTPS via Caddy'
 ufw allow 443/udp comment 'HTTP/3 QUIC via Caddy'
 ufw --force enable
 
-echo "[6/6] Checking optional DuckDNS updater configuration..."
-if [[ -f "${ENV_FILE}" ]]; then
-  DUCKDNS_SUBDOMAIN="$(grep -E '^DUCKDNS_SUBDOMAIN=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || true)"
-  DUCKDNS_TOKEN="$(grep -E '^DUCKDNS_TOKEN=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || true)"
-  if [[ -n "${DUCKDNS_SUBDOMAIN}" && -n "${DUCKDNS_TOKEN}" ]]; then
-    cat >/usr/local/bin/trustmemory-duckdns-update <<'EOF'
+echo "[6/6] Installing DuckDNS refresh schedule (inactive until private config exists)..."
+cat >/usr/local/bin/trustmemory-duckdns-update <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 ENV_FILE="${TRUSTMEMORY_ENV_FILE:-/srv/trustmemory/env/.env.production}"
-SUB="$(grep -E '^DUCKDNS_SUBDOMAIN=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || true)"
-TOK="$(grep -E '^DUCKDNS_TOKEN=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || true)"
-if [[ -z "${SUB}" || -z "${TOK}" ]]; then
-  exit 0
-fi
-OUT="$(curl -fsS --max-time 15 "https://www.duckdns.org/update?domains=${SUB}&token=${TOK}&ip=")"
-echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) duckdns=${OUT}" >> /srv/trustmemory/logs/duckdns.log
+if [[ ! -f "${ENV_FILE}" ]]; then exit 0; fi
+if ! grep -Eq '^DOMAIN=[a-zA-Z0-9-]+\.duckdns\.org$' "${ENV_FILE}"; then exit 0; fi
+exec /usr/bin/python3 /srv/trustmemory/app/deploy/aws/update_duckdns.py "${ENV_FILE}" --no-wait
 EOF
-    chmod 0700 /usr/local/bin/trustmemory-duckdns-update
-    echo "*/15 * * * * root /usr/local/bin/trustmemory-duckdns-update" > /etc/cron.d/trustmemory-duckdns
-    chmod 0644 /etc/cron.d/trustmemory-duckdns
-    /usr/local/bin/trustmemory-duckdns-update || echo "WARNING: Initial DuckDNS update failed; check network/domain/token."
-    echo "DuckDNS cron updater installed (runs every 15 min)."
-  else
-    echo "DuckDNS variables empty; skipping DuckDNS cron setup."
-  fi
-else
-  echo "No ${ENV_FILE} found yet; skipping DuckDNS cron setup until env file is configured."
-fi
+chmod 0700 /usr/local/bin/trustmemory-duckdns-update
+echo "*/15 * * * * root /usr/local/bin/trustmemory-duckdns-update >>/srv/trustmemory/logs/duckdns.log 2>&1" > /etc/cron.d/trustmemory-duckdns
+echo "@reboot root /usr/local/bin/trustmemory-duckdns-update >>/srv/trustmemory/logs/duckdns.log 2>&1" >> /etc/cron.d/trustmemory-duckdns
+chmod 0644 /etc/cron.d/trustmemory-duckdns
+echo "DuckDNS refresh installed; deploy.sh performs the initial checked update."
 
 echo "Bootstrap complete. Log out and back in if 'ubuntu' was just added to the docker group."

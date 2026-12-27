@@ -1,14 +1,15 @@
 # Small-instance preparation validation
 
 Executed 2026-12-27 on the macOS ARM development machine against release main
-170b101 plus the changes in fix/aws-cloudformation-release (PR #4).
+170b101 plus the changes in fix/aws-cloudformation-release (PR #4). Rechecked
+after configuring the confirmed DuckDNS hostname.
 No AWS resources were created. All AWS calls during preparation were read-only
 DescribeInstanceTypes, GetProducts, GetAccountPlanState and ValidateTemplate.
 
 | Check | Result |
 |---|---|
-| Full backend suite, including deployment tests | 829 passed; 3 existing Pydantic serializer warnings; 72.94 seconds |
-| New deployment checks | 18 passed; safe flags, malformed/duplicate settings, file permissions, digest format, literal secret handling, actual deploy-script sequence with host commands replaced locally |
+| Full backend suite, including deployment tests | 832 passed; 3 existing Pydantic serializer warnings |
+| New deployment checks | 21 passed; previous safety checks plus matching DuckDNS settings, accepted/rejected responses, DNS resolution wait and updater-before-container sequence |
 | Frontend unit tests | 21 passed |
 | TypeScript and production build | Passed |
 | Production build with NODE_OPTIONS=--max-old-space-size=768 | Passed |
@@ -17,6 +18,7 @@ DescribeInstanceTypes, GetProducts, GetAccountPlanState and ValidateTemplate.
 | Docker Compose v5.8.1 local config | Passed with synthetic credentials; 1,024 MiB backend + 256 MiB web; no public backend port; literal JSON preserved; key absent from web environment |
 | Local template safety assertions | Passed: encrypted retained gp3, IMDSv2, Standard CPU credits, IAM conditions disabled by default, SSH parameter, no unexpected services, gross-cost alerts |
 | Shell syntax, all deploy/aws/*.sh | Passed bash -n |
+| DuckDNS updater Python syntax | Passed py_compile |
 | git diff --check | Passed |
 | Reproducible cost script | $22.74 small / $39.09 medium for 730-hour month; public rates checked against AWS API |
 
@@ -42,6 +44,8 @@ No t3.small exists yet, so host RAM pressure/OOM, swap performance, CPU-credit
 throttling, EC2 concurrency, public TLS, production Groq inference, restart
 persistence and actual budget email delivery remain target-host acceptance gates.
 No fresh live-provider or browser journey is claimed by this configuration change.
+DuckDNS calls in unit tests are mocked; the real DuckDNS token, EC2 public IP,
+DNS propagation and public Caddy certificate require the approved target host.
 
 cfn-lint, explicit local security invariants and AWS ValidateTemplate are separate
 checks; cfn-guard was not run. ValidateTemplate does not prove quotas, capacity,

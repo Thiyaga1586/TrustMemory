@@ -13,7 +13,7 @@ the companion Word guide. Preserve that guide's acceptance and backup checks.
 | Compute | One on-demand Ubuntu 24.04 x86_64 t3.small, 2 vCPU / 2 GiB RAM |
 | CPU credit mode | Standard; no unlimited surplus-credit charges; sustained CPU can throttle |
 | Storage | 30 GiB single-AZ encrypted gp3, baseline IOPS/throughput |
-| Public network | One dynamic public IPv4; DuckDNS updates on IP changes |
+| Public network | One dynamic public IPv4; `trustmemory.duckdns.org` refreshes at deploy, boot and every 15 minutes |
 | Firewall | TCP 80/443 and UDP 443 public; TCP 22 only the operator's IPv4 /32 |
 | Backend | One container and Uvicorn worker; port 8000 private to Docker |
 | Runtime memory ceilings | Backend 1,024 MiB; Caddy 256 MiB; 768 MiB nominal remainder for host/daemon |
@@ -99,6 +99,25 @@ with the owner; do not upgrade the project to obtain it.
 
 ## Server-side secrets
 
+The public hostname is **`trustmemory.duckdns.org`**. Its present DuckDNS IP is
+expected to be different before EC2 launch. On the approved EC2 host, set
+`DOMAIN=trustmemory.duckdns.org`, `DUCKDNS_SUBDOMAIN=trustmemory`, and
+`CORS_ORIGINS=https://trustmemory.duckdns.org` (already in the example). Enter
+the DuckDNS token only into the private server environment file. `deploy.sh`
+updates DuckDNS over HTTPS from EC2, rejects a `KO` reply, and waits up to two
+minutes for the hostname to resolve to the detected public IPv4 before it starts
+Caddy. Bootstrap installs boot and 15-minute refreshes, including when the env
+file is created after bootstrap. A changed IP can still cause a short outage until
+DNS caches refresh. An Elastic IP would reduce that risk but is not in this cost
+plan. The updater never puts the token on a command line or in its logs.
+
+Caddy requests and renews a public certificate and redirects HTTP to HTTPS.
+TCP 80/443 and UDP 443 are allowed by the security group and host firewall.
+After launch, `verify.sh` checks the HTTPS health endpoint, redirect, certificate,
+and application routes. Live certificate issuance and DNS propagation cannot be
+established before the EC2 server exists. Do not run the updater locally: it
+would point DuckDNS to the laptop's public IP.
+
 The canonical secret file is /srv/trustmemory/env/.env.production, outside Git
 and Docker image build context. Its parent has mode 0700 and the file 0600/0400.
 Only backend receives LLM_API_KEY; there is no VITE secret. Compose reads this
@@ -134,7 +153,8 @@ real Groq inference, two overlapping small requests, container memory/OOM events
 restart persistence and backup/restore-to-disposable-location checks pass. Do not
 silently move to t3.medium or disable functionality to fix a capacity failure.
 
-Before creating resources the owner must approve this exact plan and supply the
-DuckDNS hostname and alert email. Enter the production Groq key privately through
-the server setup. Merge the reviewed fix PR and pin the deployed commit. No
+Before creating resources the owner must approve this exact plan and provide a
+real budget-alert email address (the placeholder `[email address]` is not usable),
+the private DuckDNS token through the server setup, and the private Groq key.
+The hostname is already confirmed. Merge the reviewed fix PR and pin the deployed commit. No
 creation, IAM mutation, plan upgrade or deployment is authorized by this document.

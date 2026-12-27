@@ -16,7 +16,8 @@ SPEC.loader.exec_module(MODULE)
 
 def configured_file(tmp_path):
     text = (ROOT / "deploy/aws/.env.production.example").read_text()
-    text = text.replace("replace-with-your-domain.duckdns.org", "tm.example.org")
+    text = text.replace("trustmemory.duckdns.org", "tm.example.org")
+    text = text.replace("DUCKDNS_SUBDOMAIN=trustmemory", "DUCKDNS_SUBDOMAIN=")
     text = text.replace("replace-with-your-email@example.com", "ops@example.org")
     text = text.replace("LLM_API_KEY=\n", "LLM_API_KEY=synthetic-test-value\n")
     entries = [{"principal": "curator_ops", "roles": ["curator", "auditor"], "token_sha256": "a" * 64}]
@@ -122,3 +123,70 @@ def test_deploy_runs_sequential_builds_and_preserves_release_tag(tmp_path):
     builds = [x for x in calls if " build" in x]
     assert len(builds) == 2 and builds[0].endswith("build backend") and builds[1].endswith("build web")
     assert "synthetic-test-value" not in result.stdout + result.stderr + command_log.read_text()
+
+
+def test_duckdns_configuration_requires_matching_private_token(tmp_path):
+    path = configured_file(tmp_path)
+    source = path.read_text().replace("DOMAIN=tm.example.org", "DOMAIN=trustmemory.duckdns.org")
+    source = source.replace("CORS_ORIGINS=https://tm.example.org", "CORS_ORIGINS=https://trustmemory.duckdns.org")
+    source = source.replace("DUCKDNS_SUBDOMAIN=", "DUCKDNS_SUBDOMAIN=trustmemory")
+    path.write_text(source)
+    with pytest.raises(ValueError, match="DuckDNS hostname"):
+        MODULE.validate(path)
+    path.write_text(source.replace("DUCKDNS_TOKEN=", "DUCKDNS_TOKEN=synthetic-duck-token"))
+    assert MODULE.validate(path)["DUCKDNS_SUBDOMAIN"] == "trustmemory"
+    path.write_text(path.read_text().replace("DUCKDNS_SUBDOMAIN=trustmemory", "DUCKDNS_SUBDOMAIN=wrong"))
+    with pytest.raises(ValueError, match="DuckDNS hostname"):
+        MODULE.validate(path)
+
+
+def test_duckdns_updater_accepts_only_ok_and_waits_for_matching_dns(monkeypatch):
+    import importlib.util
+    import io
+    import urllib.error
+    from contextlib import redirect_stdout
+
+    sys.path.insert(0, str(ROOT / "deploy/aws"))
+    try:
+        spec = importlib.util.spec_from_file_location("duckdns_updater", ROOT / "deploy/aws/update_duckdns.py")
+        updater = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(updater)
+    finally:
+        sys.path.pop(0)
+
+    values = {"DOMAIN": "trustmemory.duckdns.org", "DUCKDNS_SUBDOMAIN": "trustmemory", "DUCKDNS_TOKEN": "private-synthetic-token"}
+    requested = []
+
+    class Response:
+        def __init__(self, body):
+            self.body = body
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            return False
+        def read(self, _limit):
+            return self.body
+
+    monkeypatch.setattr(updater, "urlopen", lambda url, timeout: requested.append((url, timeout)) or Response(b"OK\n198.51.100.12\n\nUPDATED\n"))
+    answers = iter([[(None, None, None, None, ("198.51.100.11", 443))], [(None, None, None, None, ("198.51.100.12", 443))]])
+    monkeypatch.setattr(updater.socket, "getaddrinfo", lambda *_args: next(answers))
+    monkeypatch.setattr(updater.time, "sleep", lambda *_args: None)
+    output = io.StringIO()
+    with redirect_stdout(output):
+        updater.update(values)
+    assert "domains=trustmemory" in requested[0][0]
+    assert "private-synthetic-token" in requested[0][0]
+    assert "private-synthetic-token" not in output.getvalue()
+    monkeypatch.setattr(updater, "urlopen", lambda *_args, **_kwargs: Response(b"KO"))
+    with pytest.raises(ValueError, match="rejected"):
+        updater.update(values, wait=False)
+    with pytest.raises(ValueError, match="settings must match"):
+        updater.update({**values, "DUCKDNS_SUBDOMAIN": "wrong"}, wait=False)
+
+
+def test_initial_duckdns_update_precedes_container_start_and_cron_is_unconditional():
+    deploy = (ROOT / "deploy/aws/deploy.sh").read_text()
+    assert deploy.index("update_duckdns.py") < deploy.index("build backend") < deploy.index("up -d")
+    bootstrap = (ROOT / "deploy/aws/bootstrap.sh").read_text()
+    assert "@reboot root /usr/local/bin/trustmemory-duckdns-update" in bootstrap
+    assert "*/15 * * * * root /usr/local/bin/trustmemory-duckdns-update" in bootstrap
