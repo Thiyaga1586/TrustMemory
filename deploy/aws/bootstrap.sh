@@ -33,7 +33,14 @@ if [[ ! -f /swapfile ]]; then
     echo '/swapfile none swap sw 0 0' >> /etc/fstab
   fi
 else
-  echo "Swapfile already exists; skipping."
+  chmod 600 /swapfile
+  if ! swapon --show=NAME --noheadings | grep -qx '/swapfile'; then
+    swapon /swapfile
+  fi
+  if ! grep -q '^/swapfile ' /etc/fstab; then
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+  echo "Existing swapfile enabled; size unchanged."
 fi
 
 echo "[3/6] Installing Docker Engine and Compose plugin from Docker's official apt repo..."

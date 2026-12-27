@@ -98,13 +98,15 @@ export TRUSTMEMORY_ENV_FILE="${ENV_FILE}"
 export TRUSTMEMORY_DATA_DIR="${DATA_DIR}"
 export TRUSTMEMORY_IMAGE_TAG="${IMAGE_TAG}"
 
-set -a
-# shellcheck disable=SC1090
-source "${ENV_FILE}"
-set +a
+# Compose parses the env file as data. Never source secrets/JSON as shell code.
+python3 "${APP_DIR}/deploy/aws/validate_env.py" "${ENV_FILE}"
 
 docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" config --quiet
-docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" build
+# Avoid simultaneous Node/Python builds on a 2 GiB host.
+export COMPOSE_PARALLEL_LIMIT=1
+export COMPOSE_BAKE=false
+docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" build backend
+docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" build web
 
 echo "[4/5] Starting TrustMemory services..."
 docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" up -d --remove-orphans

@@ -7,6 +7,8 @@ Description: >-
   Kubernetes, or GPU resources are created.
 
 Metadata:
+  com.aws.cloudformation.Context:
+    ref: docs/AWS_SMALL_INSTANCE_PLAN.md
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
   AWS::CloudFormation::Interface:
@@ -26,7 +28,7 @@ Metadata:
           - EnvironmentName
     ParameterLabels:
       InstanceType:
-        default: EC2 Instance Type (t3.medium recommended; check Free Plan credit eligibility)
+        default: EC2 Instance Type (t3.small low-cost profile; validate before public use)
       RootVolumeSizeGiB:
         default: Encrypted gp3 Root Volume Size (GiB)
       KeyPairName:
@@ -43,14 +45,20 @@ Metadata:
 Parameters:
   InstanceType:
     Type: String
-    Default: t3.medium
+    Default: t3.small
     AllowedValues:
       - t3.small
       - t3.medium
       - t3.large
     Description: >-
-      t3.medium (2 vCPU, 4 GiB RAM) is recommended for Docker build + runtime stability.
-      Note: t3.medium is NOT Free Tier-eligible; verify credits in AWS Billing -> Credits first.
+      t3.small (2 vCPU, 2 GiB RAM) uses sequential builds and 2 GiB swap.
+      Validate on the target host before public use; credits still fund eligible usage.
+
+  EnableSystemsManager:
+    Type: String
+    Default: "false"
+    AllowedValues: ["false", "true"]
+    Description: Optional SSM administration. Default SSH-only profile creates no IAM role.
 
   RootVolumeSizeGiB:
     Type: Number
@@ -83,6 +91,9 @@ Parameters:
     Type: String
     Default: hackathon-prod
     AllowedPattern: '^[A-Za-z0-9_-]{2,40}$'
+
+Conditions:
+  UseSystemsManager: !Equals [!Ref EnableSystemsManager, "true"]
 
 Resources:
   Vpc:
@@ -189,6 +200,7 @@ Resources:
 
   InstanceRole:
     Type: AWS::IAM::Role
+    Condition: UseSystemsManager
     Properties:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -205,6 +217,7 @@ Resources:
 
   InstanceProfile:
     Type: AWS::IAM::InstanceProfile
+    Condition: UseSystemsManager
     Properties:
       Roles:
         - !Ref InstanceRole
@@ -217,7 +230,7 @@ Resources:
       InstanceType: !Ref InstanceType
       ImageId: !Ref UbuntuAmiId
       KeyName: !Ref KeyPairName
-      IamInstanceProfile: !Ref InstanceProfile
+      IamInstanceProfile: !If [UseSystemsManager, !Ref InstanceProfile, !Ref "AWS::NoValue"]
       CreditSpecification:
         CPUCredits: standard
       MetadataOptions:

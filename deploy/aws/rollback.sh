@@ -42,10 +42,7 @@ export TRUSTMEMORY_ENV_FILE="${ENV_FILE}"
 export TRUSTMEMORY_DATA_DIR="${DATA_DIR}"
 export TRUSTMEMORY_IMAGE_TAG="${TARGET_TAG}"
 
-set -a
-# shellcheck disable=SC1090
-source "${ENV_FILE}"
-set +a
+python3 "${APP_DIR}/deploy/aws/validate_env.py" "${ENV_FILE}"
 
 echo "Switching running services to tag '${TARGET_TAG}' (no rebuild, data preserved)..."
 docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" up -d --no-build --remove-orphans
