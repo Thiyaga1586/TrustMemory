@@ -120,6 +120,7 @@ class Mode1Request(StrictModel):
     Exactly one of ``lesson_draft``, ``lesson_text`` or ``external_trace`` is required.
     """
 
+    provider_route: Literal["auto", "local", "groq"] = "auto"
     request_id: Identifier | None = None
     task_context: TaskContext
     lesson_draft: LessonDraft | None = None
@@ -148,6 +149,7 @@ class Mode1Request(StrictModel):
 class Mode2Request(StrictModel):
     """POST /api/v1/modes/solve-and-verify request."""
 
+    provider_route: Literal["auto", "local", "groq"] = "auto"
     request_id: Identifier | None = None
     task: TaskContext
     agent_id: Identifier
@@ -158,6 +160,7 @@ class Mode2Request(StrictModel):
 class Mode3Request(StrictModel):
     """POST /api/v1/modes/runbook-verify request."""
 
+    provider_route: Literal["auto", "local", "groq"] = "auto"
     request_id: Identifier | None = None
     task: TaskContext
     runbook: RunbookReference

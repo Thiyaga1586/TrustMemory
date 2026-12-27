@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Badge, StatusBadge } from "../../components/shared/Badge";
 import { apiKeyStore, isAuthError, memoryApi } from "./api";
 import { EmptyState, Loading, OffsetPager, RemoteError } from "./ExplorerStates";
-import { formatDateTime, formatScore, parseSelection, selectionHash, tierTone } from "./format";
+import { parseSelection, selectionHash } from "./format";
 import { ApiKeyPanel } from "./ApiKeyPanel";
 import { LessonDetail } from "./LessonDetail";
 import { MemoryShell } from "./MemoryShell";
 import { LESSON_TIERS, LIFECYCLE_STATUSES } from "./types";
 import type { LessonTier, LifecycleStatus } from "./types";
 import { useRemote } from "./useRemote";
+import "./memory-polish.css";
 
-const PAGE_SIZES = [10, 25, 50, 100];
+const PAGE_SIZES = [5, 10, 25, 50, 100];
 
 interface Filters {
   q: string;
@@ -20,7 +21,7 @@ interface Filters {
   limit: number;
 }
 
-const EMPTY_FILTERS: Filters = { q: "", lifecycleStatus: "VERIFIED", memoryTier: "", limit: 25 };
+const EMPTY_FILTERS: Filters = { q: "", lifecycleStatus: "VERIFIED", memoryTier: "", limit: 5 };
 
 export function KnowledgeExplorer() {
   const [apiKey, setApiKey] = useState(() => apiKeyStore.get());
@@ -34,6 +35,11 @@ export function KnowledgeExplorer() {
   const [action,setAction]=useState('');
   const [map,setMap]=useState(false);
   const [selection, setSelection] = useState(() => parseSelection(window.location.hash));
+  const detailRef = useRef<HTMLDivElement>(null);
+  const selectLesson = (lessonId:string) => {
+    setSelection({lessonId,version:null});
+    if (window.matchMedia("(max-width:900px)").matches) requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:"start"}));
+  };
 
   // Keep the selected lesson in the URL hash so a view can be bookmarked or shared.
   useEffect(() => {
@@ -57,6 +63,7 @@ export function KnowledgeExplorer() {
       ),
     [api, filters, offset],
   );
+  useEffect(()=>{const refresh=()=>results.reload();window.addEventListener('trustmemory:lesson-revoked',refresh);return()=>window.removeEventListener('trustmemory:lesson-revoked',refresh)},[results.reload]);
 
   function apply(next: Filters) {
     setDraft(next);
@@ -100,16 +107,16 @@ export function KnowledgeExplorer() {
       }
       footer="Read-only view of Member 2 collective memory. Lifecycle status is assigned only by collective memory; trust and freshness are recomputed from stored evidence on every request."
     >
-        <ApiKeyPanel
+        {needsKey && <details className="memory-access" open><summary>API access settings</summary><ApiKeyPanel
           apiKey={apiKey}
           highlight={needsKey}
           onSave={(value) => {
             apiKeyStore.set(value);
             setApiKey(value);
           }}
-        />
+        /></details>}
 
-        <section className="card" aria-label="Search lessons">
+        <section className="card memory-filters" aria-label="Search lessons">
           <form className="controls-row" onSubmit={onSubmit} role="search">
             <label className="grow">
               Search lessons
@@ -163,21 +170,17 @@ export function KnowledgeExplorer() {
               <button type="submit" className="btn btn-primary">
                 Search
               </button>
-              <button type="button" className="btn" onClick={() => apply(EMPTY_FILTERS)}>
+              <button type="button" className="btn" onClick={() => { apply(EMPTY_FILTERS); setEngine(''); setWorkload(''); setAction(''); }}>
                 Clear
               </button>
             </div>
           </form>
-          <div className="controls-row page-filter"><label>Engine<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="">Any engine</option>{['SQLITE','POSTGRESQL','MYSQL','SQLSERVER','ORACLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Workload<select value={workload} onChange={e=>setWorkload(e.target.value)}><option value="">Any workload</option>{['READ_HEAVY','WRITE_HEAVY','MIXED'].map(x=><option key={x}>{x}</option>)}</select></label><label>Action<select value={action} onChange={e=>setAction(e.target.value)}><option value="">Any action</option>{['create_index','analyze_table','retry_with_backoff','cache_read_query'].map(x=><option key={x}>{x}</option>)}</select></label><button className="btn" onClick={()=>setMap(!map)}>{map?'List view':'Relationship view'}</button></div>
+          <details className="memory-more-filters"><summary>More filters and view options</summary><div className="controls-row page-filter"><label>Engine<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="">Any engine</option>{['SQLITE','POSTGRESQL','MYSQL','SQLSERVER','ORACLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Workload<select value={workload} onChange={e=>setWorkload(e.target.value)}><option value="">Any workload</option>{['READ_HEAVY','WRITE_HEAVY','MIXED'].map(x=><option key={x}>{x}</option>)}</select></label><label>Action<select value={action} onChange={e=>setAction(e.target.value)}><option value="">Any action</option>{['create_index','analyze_table','retry_with_backoff','cache_read_query'].map(x=><option key={x}>{x}</option>)}</select></label><button className="btn" onClick={()=>setMap(!map)}>{map?'Hide relationship map':'Show relationship map'}</button></div></details>
           {localFilters&&<p className="muted small">Filtering the current result page ({visible.length} matches). Change page to inspect more lessons.</p>}
-          {map&&<div className="knowledge-map"><span className="map-node">Shared memory</span><span className="map-connector"/><div>{visible.map(x=><button key={x.record.lesson_id} type="button" className="btn map-lesson" onClick={()=>setSelection({lessonId:x.record.lesson_id,version:null})}>{x.record.draft.title}</button>)}</div></div>}
-          <p className="muted small">
-            Full-text search (FTS5/BM25) over titles, descriptions, claims, guidance and scope tags of each lesson's
-            current version. Verified lessons are shown by default. Choose another status to inspect candidates or reviews.
-          </p>
+          {map&&<div className="knowledge-map"><span className="map-node">Shared memory</span><span className="map-connector"/><div>{visible.map(x=><button key={x.record.lesson_id} type="button" className="btn map-lesson" onClick={()=>selectLesson(x.record.lesson_id)}>{x.record.draft.title}</button>)}</div></div>}
         </section>
 
-        <div className={`explorer-layout ${selection ? "explorer-layout-split" : ""}`}>
+        <div className={`explorer-layout memory-workspace ${selection ? "explorer-layout-split" : ""}`}>
           <section className="card explorer-list" aria-label="Lessons" aria-busy={results.loading}>
             <div className="section-title-row">
               <h3>{searching ? `Results for “${filters.q}”` : "Lessons"}</h3>
@@ -200,49 +203,22 @@ export function KnowledgeExplorer() {
             ) : null}
             {results.data && visible.length > 0 ? (
               <>
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Lesson</th>
-                        <th>Status</th>
-                        <th>Tier</th>
-                        <th>Version</th>
-                        {searching ? <th>Relevance</th> : <th>Updated</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visible.map((hit) => {
-                        const active = selection?.lessonId === hit.record.lesson_id;
-                        return (
-                          <tr key={hit.record.lesson_id} className={active ? "explorer-row-active" : undefined}>
-                            <td>
-                              <button
-                                type="button"
-                                className="btn btn-link explorer-lesson-link"
-                                aria-current={active ? "true" : undefined}
-                                onClick={() => setSelection({ lessonId: hit.record.lesson_id, version: null })}
-                              >
-                                {hit.record.draft.title}
-                              </button>
-                              <div className="muted small mono">{hit.record.lesson_id}</div>
-                            </td>
-                            <td>
-                              <StatusBadge value={hit.record.lifecycle_status} />
-                            </td>
-                            <td>
-                              <Badge tone={tierTone(hit.memory_tier)}>{hit.memory_tier}</Badge>
-                            </td>
-                            <td>v{hit.record.version}</td>
-                            <td className="small">
-                              {searching ? formatScore(hit.score) : formatDateTime(hit.record.updated_at)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <ul className="memory-result-list lesson-heading-list" aria-label="Search results">
+                  {visible.map((hit) => {
+                    const active = selection?.lessonId === hit.record.lesson_id;
+                    return (
+                      <li key={hit.record.lesson_id} className={active ? "memory-result-active" : undefined}>
+                        <button className="memory-result" type="button" aria-expanded={active}
+                          aria-controls="selected-lesson" onClick={() => active ? setSelection(null) : selectLesson(hit.record.lesson_id)}>
+                          <span className="memory-result-icon" aria-hidden="true">{hit.record.draft.action.action_id === 'create_index' ? '≋' : hit.record.draft.action.action_id === 'retry_with_backoff' ? '↻' : '◇'}</span>
+                          <span className="memory-result-main"><strong>{hit.record.draft.title.replaceAll('_',' ')}</strong>
+                          </span>
+                          <span className="memory-result-end"><StatusBadge value={hit.record.lifecycle_status}/><span className="lesson-open-hint">{active ? 'Close −' : 'View lesson +'}</span></span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </>
             ) : null}
             {results.data && (results.data.count > 0 || offset > 0) ? (
@@ -260,14 +236,14 @@ export function KnowledgeExplorer() {
           </section>
 
           {selection ? (
-            <LessonDetail
+            <div id="selected-lesson" ref={detailRef} className="memory-inspector"><LessonDetail
               key={selection.lessonId}
               api={api}
               lessonId={selection.lessonId}
               version={selection.version}
               onSelectVersion={(version) => setSelection({ lessonId: selection.lessonId, version })}
               onClose={() => setSelection(null)}
-            />
+            /></div>
           ) : null}
         </div>
     </MemoryShell>

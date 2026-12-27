@@ -301,6 +301,11 @@ class LineageStore:
                 ),
             )
 
+    def get_probe(self, probe_id: str) -> CounterfactualProbeResult | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT probe_json FROM probe_records WHERE probe_id = ?", (probe_id,)).fetchone()
+        return CounterfactualProbeResult.model_validate_json(row["probe_json"]) if row else None
+
     def save_decision_trace(self, trace: TransferDecisionTrace) -> None:
         with self._conn() as conn:
             conn.execute(

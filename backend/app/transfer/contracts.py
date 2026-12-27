@@ -93,6 +93,7 @@ class CounterfactualProbeResult(StrictModel):
     candidate_median_ms: float | None = None
     speedup: float | None = None
     write_overhead_ratio: float | None = None
+    write_overhead_budget: float | None = None
     correct: bool = False
     plan_changed: bool | None = None
     stats_changed: bool | None = None

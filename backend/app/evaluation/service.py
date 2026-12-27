@@ -40,6 +40,8 @@ def execute_benchmark(root: Path, run_id: str, policy_version: str = POLICY) -> 
     out = root / run_id
     # SQLite releases the write lock if a worker crashes. This serializes heavy runs
     # across multiple server processes and prevents duplicate same-key execution.
+    # A measured full run can exceed two minutes on a busy laptop. Bound admission
+    # waiting at ten minutes so a duplicate caller can receive the completed report.
     with closing(sqlite3.connect(root / ".coordinator.sqlite3", timeout=600)) as coordination:
         coordination.execute("BEGIN IMMEDIATE")
         if (out / "report.json").is_file():

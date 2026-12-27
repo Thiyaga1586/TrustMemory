@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse
 from pydantic import Field, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.api.routes import agents, modes, tasks, verification, evaluation, demo, transfer
+from backend.app.api.routes import agents, modes, tasks, verification, evaluation, demo, providers, transfer
 from backend.app.memory.api import router as memory_router
 from backend.app.contracts.base import StrictModel
 from backend.app.contracts.enums import ProviderMode
@@ -253,6 +253,7 @@ def create_app(
     app.include_router(modes.router, prefix="/api/v1")
     app.include_router(verification.router)
     app.include_router(demo.router)
+    app.include_router(providers.router)
     app.include_router(evaluation.router, prefix="/api/v1")
     app.include_router(transfer.router, prefix="/api/v1")
     app.include_router(memory_router, prefix="/api/v1")  # Member 2 collective memory

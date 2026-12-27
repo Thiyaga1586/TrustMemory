@@ -1,0 +1,591 @@
+{
+  "benchmark": "ps12-four-policy-population",
+  "dataset_version": "ps12-v1.0.0",
+  "dataset_sha256": "2b420e7a7c531a53458fd998db3f88f755ec17bd698332420ac24afecb59d05f",
+  "schedule_sha256": "737457c057c407cda30f65b5fa4653451c28ed603e79e0624f8c95b7ae062a6d",
+  "seeds": [
+    917,
+    1847,
+    7103
+  ],
+  "tasks_per_seed_policy": 48,
+  "total_executions": 576,
+  "tool_budget": 2,
+  "policy_version": "verification-policy-2026.1",
+  "counterbalanced_execution_order": {
+    "917": [
+      "no_sharing",
+      "unchecked_sharing",
+      "trustmemory_current",
+      "trustmemory_evidence_bounded"
+    ],
+    "1847": [
+      "unchecked_sharing",
+      "trustmemory_current",
+      "trustmemory_evidence_bounded",
+      "no_sharing"
+    ],
+    "7103": [
+      "trustmemory_current",
+      "trustmemory_evidence_bounded",
+      "no_sharing",
+      "unchecked_sharing"
+    ]
+  },
+  "metadata": {
+    "python": "3.11.16",
+    "sqlite": "3.53.1",
+    "os": "macOS-26.5.1-arm64-arm-64bit",
+    "live_llm": false
+  },
+  "aggregate": {
+    "no_sharing": {
+      "task_success": {
+        "numerator": 119,
+        "denominator": 144,
+        "value": 0.8263888888888888,
+        "repeat_min": 0.7708333333333334,
+        "repeat_max": 0.875
+      },
+      "beneficial_transfer": {
+        "numerator": 0,
+        "denominator": 144,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "negative_transfer": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "repeat_min": null,
+        "repeat_max": null
+      },
+      "harmful_retrieval": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "repeat_min": null,
+        "repeat_max": null
+      },
+      "cold_agent_success": {
+        "numerator": 9,
+        "denominator": 9,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "cold_agent_transfer": {
+        "numerator": 0,
+        "denominator": 9,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "holdout_success": {
+        "numerator": 44,
+        "denominator": 44,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "false_acceptance": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "abstention_quality": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "repeat_min": null,
+        "repeat_max": null
+      },
+      "abstention_count": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "duplicate_diagnostic_steps": {
+        "median": 11,
+        "min": 8,
+        "max": 12,
+        "total": 31
+      },
+      "diagnostic_steps": {
+        "median": 26,
+        "min": 24,
+        "max": 30,
+        "total": 80
+      },
+      "action_attempts": {
+        "median": 48,
+        "min": 48,
+        "max": 48,
+        "total": 144
+      },
+      "verification_calls": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "probe_calls": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "median_latency_ms": {
+        "median": 45.7374585676007,
+        "min": 45.704229502007365,
+        "max": 50.713812466710806,
+        "total": null
+      },
+      "tasks_to_80_percent": {
+        "median": 5,
+        "min": 5,
+        "max": 5,
+        "total": null
+      }
+    },
+    "unchecked_sharing": {
+      "task_success": {
+        "numerator": 119,
+        "denominator": 144,
+        "value": 0.8263888888888888,
+        "repeat_min": 0.7708333333333334,
+        "repeat_max": 0.875
+      },
+      "beneficial_transfer": {
+        "numerator": 16,
+        "denominator": 144,
+        "value": 0.1111111111111111,
+        "repeat_min": 0.08333333333333333,
+        "repeat_max": 0.125
+      },
+      "negative_transfer": {
+        "numerator": 82,
+        "denominator": 132,
+        "value": 0.6212121212121212,
+        "repeat_min": 0.5909090909090909,
+        "repeat_max": 0.6363636363636364
+      },
+      "harmful_retrieval": {
+        "numerator": 82,
+        "denominator": 132,
+        "value": 0.6212121212121212,
+        "repeat_min": 0.5909090909090909,
+        "repeat_max": 0.6363636363636364
+      },
+      "cold_agent_success": {
+        "numerator": 9,
+        "denominator": 9,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "cold_agent_transfer": {
+        "numerator": 3,
+        "denominator": 9,
+        "value": 0.3333333333333333,
+        "repeat_min": 0.0,
+        "repeat_max": 0.6666666666666666
+      },
+      "holdout_success": {
+        "numerator": 44,
+        "denominator": 44,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "false_acceptance": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "abstention_quality": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "repeat_min": null,
+        "repeat_max": null
+      },
+      "abstention_count": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "duplicate_diagnostic_steps": {
+        "median": 6,
+        "min": 6,
+        "max": 6,
+        "total": 18
+      },
+      "diagnostic_steps": {
+        "median": 22,
+        "min": 20,
+        "max": 25,
+        "total": 67
+      },
+      "action_attempts": {
+        "median": 72,
+        "min": 69,
+        "max": 73,
+        "total": 214
+      },
+      "verification_calls": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "probe_calls": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "median_latency_ms": {
+        "median": 45.56125000817701,
+        "min": 44.29931251797825,
+        "max": 45.92037497786805,
+        "total": null
+      },
+      "tasks_to_80_percent": {
+        "median": 5,
+        "min": 5,
+        "max": 5,
+        "total": null
+      }
+    },
+    "trustmemory_current": {
+      "task_success": {
+        "numerator": 119,
+        "denominator": 144,
+        "value": 0.8263888888888888,
+        "repeat_min": 0.7708333333333334,
+        "repeat_max": 0.875
+      },
+      "beneficial_transfer": {
+        "numerator": 47,
+        "denominator": 144,
+        "value": 0.3263888888888889,
+        "repeat_min": 0.25,
+        "repeat_max": 0.375
+      },
+      "negative_transfer": {
+        "numerator": 0,
+        "denominator": 95,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "harmful_retrieval": {
+        "numerator": 0,
+        "denominator": 95,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "cold_agent_success": {
+        "numerator": 9,
+        "denominator": 9,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "cold_agent_transfer": {
+        "numerator": 5,
+        "denominator": 9,
+        "value": 0.5555555555555556,
+        "repeat_min": 0.3333333333333333,
+        "repeat_max": 0.6666666666666666
+      },
+      "holdout_success": {
+        "numerator": 44,
+        "denominator": 44,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "false_acceptance": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "abstention_quality": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "repeat_min": null,
+        "repeat_max": null
+      },
+      "abstention_count": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "duplicate_diagnostic_steps": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "diagnostic_steps": {
+        "median": 16,
+        "min": 14,
+        "max": 19,
+        "total": 49
+      },
+      "action_attempts": {
+        "median": 48,
+        "min": 48,
+        "max": 48,
+        "total": 144
+      },
+      "verification_calls": {
+        "median": 12,
+        "min": 12,
+        "max": 12,
+        "total": 36
+      },
+      "probe_calls": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "median_latency_ms": {
+        "median": 47.98760451376438,
+        "min": 47.58512502303347,
+        "max": 73.32168752327561,
+        "total": null
+      },
+      "tasks_to_80_percent": {
+        "median": 5,
+        "min": 5,
+        "max": 5,
+        "total": null
+      }
+    },
+    "trustmemory_evidence_bounded": {
+      "task_success": {
+        "numerator": 119,
+        "denominator": 144,
+        "value": 0.8263888888888888,
+        "repeat_min": 0.7708333333333334,
+        "repeat_max": 0.875
+      },
+      "beneficial_transfer": {
+        "numerator": 47,
+        "denominator": 144,
+        "value": 0.3263888888888889,
+        "repeat_min": 0.25,
+        "repeat_max": 0.375
+      },
+      "negative_transfer": {
+        "numerator": 0,
+        "denominator": 95,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "harmful_retrieval": {
+        "numerator": 0,
+        "denominator": 95,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "cold_agent_success": {
+        "numerator": 9,
+        "denominator": 9,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "cold_agent_transfer": {
+        "numerator": 5,
+        "denominator": 9,
+        "value": 0.5555555555555556,
+        "repeat_min": 0.3333333333333333,
+        "repeat_max": 0.6666666666666666
+      },
+      "holdout_success": {
+        "numerator": 44,
+        "denominator": 44,
+        "value": 1.0,
+        "repeat_min": 1.0,
+        "repeat_max": 1.0
+      },
+      "false_acceptance": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0.0,
+        "repeat_min": 0.0,
+        "repeat_max": 0.0
+      },
+      "abstention_quality": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null,
+        "repeat_min": null,
+        "repeat_max": null
+      },
+      "abstention_count": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "duplicate_diagnostic_steps": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "diagnostic_steps": {
+        "median": 16,
+        "min": 14,
+        "max": 19,
+        "total": 49
+      },
+      "action_attempts": {
+        "median": 48,
+        "min": 48,
+        "max": 48,
+        "total": 144
+      },
+      "verification_calls": {
+        "median": 12,
+        "min": 12,
+        "max": 12,
+        "total": 36
+      },
+      "probe_calls": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "total": 0
+      },
+      "median_latency_ms": {
+        "median": 48.75435400754213,
+        "min": 48.7173959845677,
+        "max": 49.76322897709906,
+        "total": null
+      },
+      "tasks_to_80_percent": {
+        "median": 5,
+        "min": 5,
+        "max": 5,
+        "total": null
+      }
+    }
+  },
+  "paired_comparisons": [
+    {
+      "policy_a": "trustmemory_evidence_bounded",
+      "policy_b": "trustmemory_current",
+      "a_only_success": 0,
+      "b_only_success": 0,
+      "both_success": 119,
+      "both_fail": 25,
+      "net_delta": 0
+    },
+    {
+      "policy_a": "trustmemory_evidence_bounded",
+      "policy_b": "no_sharing",
+      "a_only_success": 0,
+      "b_only_success": 0,
+      "both_success": 119,
+      "both_fail": 25,
+      "net_delta": 0
+    },
+    {
+      "policy_a": "trustmemory_evidence_bounded",
+      "policy_b": "unchecked_sharing",
+      "a_only_success": 0,
+      "b_only_success": 0,
+      "both_success": 119,
+      "both_fail": 25,
+      "net_delta": 0
+    }
+  ],
+  "per_fixture_success": {
+    "fixture_sqlite_analyze_holdout_v1": {
+      "no_sharing": "13/13",
+      "unchecked_sharing": "13/13",
+      "trustmemory_current": "13/13",
+      "trustmemory_evidence_bounded": "13/13"
+    },
+    "fixture_sqlite_analyze_v1": {
+      "no_sharing": "18/18",
+      "unchecked_sharing": "18/18",
+      "trustmemory_current": "18/18",
+      "trustmemory_evidence_bounded": "18/18"
+    },
+    "fixture_sqlite_cache_holdout_v1": {
+      "no_sharing": "12/12",
+      "unchecked_sharing": "12/12",
+      "trustmemory_current": "12/12",
+      "trustmemory_evidence_bounded": "12/12"
+    },
+    "fixture_sqlite_cache_v1": {
+      "no_sharing": "15/15",
+      "unchecked_sharing": "15/15",
+      "trustmemory_current": "15/15",
+      "trustmemory_evidence_bounded": "15/15"
+    },
+    "fixture_sqlite_lock_holdout_v1": {
+      "no_sharing": "10/10",
+      "unchecked_sharing": "10/10",
+      "trustmemory_current": "10/10",
+      "trustmemory_evidence_bounded": "10/10"
+    },
+    "fixture_sqlite_lock_v1": {
+      "no_sharing": "24/24",
+      "unchecked_sharing": "24/24",
+      "trustmemory_current": "24/24",
+      "trustmemory_evidence_bounded": "24/24"
+    },
+    "fixture_sqlite_orders_holdout_v1": {
+      "no_sharing": "9/9",
+      "unchecked_sharing": "9/9",
+      "trustmemory_current": "9/9",
+      "trustmemory_evidence_bounded": "9/9"
+    },
+    "fixture_sqlite_orders_v1": {
+      "no_sharing": "18/18",
+      "unchecked_sharing": "18/18",
+      "trustmemory_current": "18/18",
+      "trustmemory_evidence_bounded": "18/18"
+    },
+    "fixture_sqlite_permanent_lock_v1": {
+      "no_sharing": "0/11",
+      "unchecked_sharing": "0/11",
+      "trustmemory_current": "0/11",
+      "trustmemory_evidence_bounded": "0/11"
+    },
+    "fixture_sqlite_write_v1": {
+      "no_sharing": "0/14",
+      "unchecked_sharing": "0/14",
+      "trustmemory_current": "0/14",
+      "trustmemory_evidence_bounded": "0/14"
+    }
+  },
+  "limitations": [
+    "Recorded deterministic SQLite experiment with fixed tasks and seeds.",
+    "Paired task-success differences do not establish a statistically significant improvement.",
+    "Strict retrieval can exclude incompatible candidates before the transfer gate."
+  ]
+}

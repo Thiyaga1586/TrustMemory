@@ -285,7 +285,10 @@ def evaluate_applicability(
             "Contract records a contradicted claim; refusing transfer.",
         )
 
-    if require_performance_claim and not contract.evidence.performance_improved:
+    if require_performance_claim and (
+        not contract.evidence.performance_improved
+        or not any(claim.endswith(":PERFORMANCE") for claim in contract.supported_claims)
+    ):
         return (
             TransferDecision.ABSTAIN,
             matched,

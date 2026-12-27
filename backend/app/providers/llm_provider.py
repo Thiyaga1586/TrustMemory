@@ -51,6 +51,7 @@ class OpenAICompatibleProvider:
         retry_backoff_seconds: float = 0.5,
         transport: httpx.BaseTransport | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
+        local_ollama: bool = False,
     ) -> None:
         if not api_key or not base_url or not model_id:
             raise ProviderNotConfiguredError(
@@ -66,6 +67,7 @@ class OpenAICompatibleProvider:
                 provider=PROVIDER_NAME,
                 model_id=model_id,
             )
+        self._local_ollama = local_ollama
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model_id = model_id
@@ -73,16 +75,30 @@ class OpenAICompatibleProvider:
         self._max_retries = max_retries
         self._max_output_tokens = max_output_tokens
         self._retry_backoff_seconds = max(0.0, retry_backoff_seconds)
+        self._retry_delay_cap_seconds = _MAX_RETRY_AFTER_SECONDS
+        self._minimum_retry_delay_seconds = 0.0
         self._transport = transport
         self._sleep = sleep_fn
+
+    def with_retry_limit(self, max_retries: int):
+        """Copy configuration for a direct route without changing shared fallback policy."""
+        from copy import copy
+        if not 0 <= max_retries <= 4:
+            raise ValueError("max_retries must be between zero and four")
+        provider = copy(self)
+        provider._max_retries = max_retries
+        provider._retry_delay_cap_seconds = 60.0
+        provider._retry_backoff_seconds = 15.0
+        provider._minimum_retry_delay_seconds = 15.0
+        return provider
 
     def describe(self) -> DependencyDescriptor:
         return DependencyDescriptor(
             dependency="provider",
-            implementation=ADAPTER_NAME,
+            implementation="OllamaProvider" if self._local_ollama else ADAPTER_NAME,
             mode=ProviderMode.LIVE,
             is_simulated=False,
-            notes="Live OpenAI-compatible chat completions provider. Credentials and base URL are not shown.",
+            notes="Local Ollama inference." if self._local_ollama else "Live OpenAI-compatible chat completions provider. Credentials and base URL are not shown.",
         )
 
     # ------------------------------------------------------------------ helpers
@@ -100,10 +116,10 @@ class OpenAICompatibleProvider:
                 try:
                     parsed = float(retry_after)
                     if parsed >= 0:
-                        return min(parsed, _MAX_RETRY_AFTER_SECONDS)
+                        return max(self._minimum_retry_delay_seconds, min(parsed, self._retry_delay_cap_seconds))
                 except ValueError:
                     pass
-        return min(self._retry_backoff_seconds * (2 ** (attempt - 1)), _MAX_RETRY_AFTER_SECONDS)
+        return min(self._retry_backoff_seconds * (2 ** (attempt - 1)), self._retry_delay_cap_seconds)
 
     def _response(
         self,
@@ -120,9 +136,9 @@ class OpenAICompatibleProvider:
         return ProviderResponse(
             request_id=request.request_id,
             provider_mode=ProviderMode.LIVE,
-            provider=PROVIDER_NAME,
+            provider="ollama" if self._local_ollama else PROVIDER_NAME,
             model_id=(model_id or self._model_id)[:128],
-            adapter=ADAPTER_NAME,
+            adapter="OllamaProvider" if self._local_ollama else ADAPTER_NAME,
             expected_schema=request.expected_schema,
             output=output,
             parse_error=parse_error,
@@ -150,7 +166,7 @@ class OpenAICompatibleProvider:
                 {
                     "role": "system",
                     "content": request.system_prompt + "\n\n" + JSON_OUTPUT_CONTRACT[request.expected_schema]
-                    + ("" if self._model_id in {"openai/gpt-oss-120b", "openai/gpt-oss-20b"} else
+                    + ("" if self._local_ollama or self._model_id in {"openai/gpt-oss-120b", "openai/gpt-oss-20b"} else
                        "\nThe complete response JSON Schema follows. All nested fields must conform.\n"
                        + json.dumps(RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema())),
                 },
@@ -174,6 +190,37 @@ class OpenAICompatibleProvider:
                     "schema": RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema(),
                 },
             }
+        if self._local_ollama:
+            body["reasoning_effort"] = "none"
+            body["max_tokens"] = max(self._max_output_tokens, 2400)
+            body["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": request.expected_schema.value,
+                "schema": RESPONSE_MODEL_BY_SCHEMA[request.expected_schema].model_json_schema(),
+            }}
+        if self._local_ollama:
+            body["messages"][0]["content"] += " Keep explanations brief. Do not invent preconditions. If a material condition is unsupported, abstain."
+            if request.expected_schema is StructuredOutputSchema.EXTRACTION_RESPONSE:
+                task = request.user_payload.get("task_context", {})
+                positive = [f"fixture {task.get('fixture_id')} is available",
+                            f"query template is {task.get('query_template_id')}",
+                            f"database version is {task.get('database_version')}",
+                            f"workload profile is {task.get('workload_profile')}"]
+                avoid = [f"workload is not {task.get('workload_profile')}",
+                         f"database engine is not {task.get('database_engine')}",
+                         f"fixture is not {task.get('fixture_id')}"]
+                schema = body["response_format"]["json_schema"]["schema"]
+                for key, allowed in (("preconditions", positive), ("avoid_when", avoid)):
+                    schema["properties"][key]["items"] = {"type": "string", "enum": allowed}
+                scope = schema.get("$defs", {}).get("LessonScope", {}).get("properties", {})
+                for key, allowed in (("required_conditions", positive), ("avoid_conditions", avoid)):
+                    if key in scope:
+                        scope[key]["items"] = {"type": "string", "enum": allowed}
+        if self._local_ollama:
+            url = self._base_url.removesuffix("/v1") + "/api/chat"
+            body = {"model": self._model_id, "messages": body["messages"],
+                    "format": body["response_format"]["json_schema"]["schema"],
+                    "think": False, "stream": False, "keep_alive": "10m",
+                    "options": {"temperature": 0, "num_predict": 1600, "num_ctx": 8192}}
         max_attempts = max(0, min(request.max_retries, self._max_retries)) + 1
         timeout = min(request.timeout_seconds, self._timeout_seconds)
         last_error: ProviderCallError | None = None
@@ -268,6 +315,16 @@ class OpenAICompatibleProvider:
     ) -> ProviderResponse:
         try:
             envelope = response.json()
+            if self._local_ollama and isinstance(envelope, dict) and isinstance(envelope.get("message"), dict):
+                def count(key):
+                    value = envelope.get(key)
+                    return value if type(value) is int and value >= 0 else 0
+                prompt_count, output_count = count("prompt_eval_count"), count("eval_count")
+                envelope = {"model": envelope.get("model", self._model_id),
+                            "choices": [{"message": {"content": envelope["message"].get("content", "")}}],
+                            "usage": {"prompt_tokens": prompt_count,
+                                      "completion_tokens": output_count,
+                                      "total_tokens": prompt_count + output_count}}
         except ValueError:
             raise ProviderBadResponseCallError(
                 "Provider returned a non-JSON response envelope.",

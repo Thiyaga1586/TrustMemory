@@ -1,3 +1,4 @@
+import {LessonBoundary} from '../transfer/TransferAudit';
 import { useEffect, useState } from "react";
 import {request} from "../../api/client";
 import { Badge, StatusBadge } from "../../components/shared/Badge";
@@ -36,10 +37,13 @@ export function LessonDetail({
   onSelectVersion: (version: number | null) => void;
   onClose: () => void;
 }) {
+  const [section,setSection]=useState<'summary'|'evidence'|'history'>('summary');
   const [recheck,setRecheck]=useState(false);
   const [message,setMessage]=useState('');
   const [evidence,setEvidence]=useState<unknown>(null);
   const lesson = useRemote<LessonView>((signal) => api.lesson(lessonId, version, signal), [api, lessonId, version]);
+
+  useEffect(()=>{const refresh=(event:Event)=>{if((event as CustomEvent).detail?.lessonId===lessonId)lesson.reload()};window.addEventListener('trustmemory:lesson-revoked',refresh);return()=>window.removeEventListener('trustmemory:lesson-revoked',refresh)},[lessonId,lesson.reload]);
 
   if (lesson.loading && !lesson.data) {
     return (
@@ -107,12 +111,12 @@ export function LessonDetail({
             </button>
           </div>
         ) : null}
-        <p>{draft.description}</p>
-        <div className="button-row">{record.lifecycle_status==='VERIFIED'&& !viewingOldVersion && <a className="pill-primary" href={`/?page=agents&fixture=${encodeURIComponent(String(draft.action.fixture_id))}`}>Try a related task with Beta ↗</a>}
+        <p>{draft.description}</p><LessonBoundary lessonId={record.lesson_id} version={record.version}/><a className="text-link" href={`/?page=transfer&lesson=${encodeURIComponent(record.lesson_id)}`}>Inspect transfer decisions and lineage →</a>
+        <div className="button-row">{record.lifecycle_status==='VERIFIED'&& !viewingOldVersion && <a className="pill-primary" href={`/?page=agents&agent=agent_beta&fixture=${encodeURIComponent(String(draft.action.fixture_id))}`}>Try a related task with Beta ↗</a>}
         <button className="btn" disabled={recheck || viewingOldVersion} onClick={async()=>{setRecheck(true);setMessage('');try{await request('/verification/reverify',{method:'POST',body:JSON.stringify({lesson_id:record.lesson_id,version:record.version,idempotency_key:`ui_${crypto.randomUUID()}`})});setMessage('Re-verification completed.');lesson.reload()}catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setRecheck(false)}}}>{recheck?'Testing…':'Re-verify'}</button>
         {record.verification_id&&<button className="btn" onClick={async()=>{try{setEvidence(await request(`/verification/${encodeURIComponent(record.verification_id!)}/evidence`))}catch(e){setMessage(e instanceof Error?e.message:String(e))}}}>View evidence</button>}</div>
         {message&&<p role="status">{message}</p>}{evidence!==null&&<JsonBlock value={evidence} summary="Independent verification evidence" open/>}
-        <div className="kv-grid">
+        <details className="json-details"><summary>Record metadata</summary><div className="kv-grid">
           <div className="kv">
             <span>Created</span>
             <span>{formatDateTime(record.created_at)}</span>
@@ -125,18 +129,21 @@ export function LessonDetail({
             <span>Verification policy</span>
             <span className="mono small">{record.verification_policy_version ?? "—"}</span>
           </div>
-        </div>
+        </div></details>
       </div>
 
+      <nav className="memory-section-switch" aria-label="Lesson sections">{(['summary','evidence','history'] as const).map(item=><button key={item} type="button" aria-pressed={section===item} onClick={()=>setSection(item)}>{item === 'summary' ? 'Scope & trust' : item === 'evidence' ? 'Claims & sources' : 'History'}</button>)}</nav>
+      {section==='summary'&&<>
+      <ScopePanel record={record}/>
       <TrustPanel api={api} lessonId={record.lesson_id} version={record.version} />
 
-      <div className="grid-two explorer-grid">
-        <ScopePanel record={record} />
-        <ProvenancePanel record={record} />
-      </div>
-
-      <ClaimsPanel record={record} />
-
+      </>}
+      {section==='evidence'&&<>
+        <ClaimsPanel record={record}/>
+        <ProvenancePanel record={record}/>
+        <JsonBlock value={lesson.data} summary="Raw lesson record (JSON)" />
+      </>}
+      {section==='history'&&
       <div className="explorer-stack">
         <VersionHistory
           api={api}
@@ -145,9 +152,7 @@ export function LessonDetail({
           onSelectVersion={onSelectVersion}
         />
         <LifecycleHistory api={api} lessonId={record.lesson_id} />
-      </div>
-
-      <JsonBlock value={lesson.data} summary="Raw lesson record (JSON)" />
+      </div>}
     </section>
   );
 }

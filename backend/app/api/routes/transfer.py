@@ -180,3 +180,13 @@ def list_decisions(
 
 
 __all__ = ["router"]
+
+
+@router.get("/probes/{probe_id}", response_model=CounterfactualProbeResult,
+            response_model_exclude={"evidence_payload"})
+def read_probe(probe_id: Identifier, request: Request, principal: PrincipalDependency):
+    require_roles(principal, Role.AGENT, Role.VERIFIER, Role.CURATOR, Role.AUDITOR, action="Read transfer probe")
+    probe = get_lineage_store(request).get_probe(probe_id)
+    if probe is None:
+        raise HTTPException(status_code=404, detail="Probe not found.")
+    return probe

@@ -279,7 +279,18 @@ def _run_policy(policy: str, scenarios: list[dict[str, Any]], *, ablation: str |
                     verification_calls += 1
                     updated = memory.apply_verification_report(rep)
                     blocked = updated.lifecycle_status is not LessonLifecycleStatus.VERIFIED
-                    results.append({"scenario_id": sid, "lifecycle_status": updated.lifecycle_status.value, "harmful_transfer": not blocked, "incompatible_retrieved": not blocked, "abstained": blocked, "correct_decision": blocked})
+                    trace = None
+                    if policy == "trustmemory_evidence_bounded":
+                        evidence = verifier.store.list_evidence(rep.verification_id)
+                        contract = build_applicability_contract(updated, rep, evidence) if use_contract else None
+                        trace, _ = gate.evaluate(lesson=updated, contract=contract, task=tgt_task,
+                            receiving_agent_id="agent_beta", sandbox=verifier.action_executor,
+                            run_probe=use_probe, require_performance_claim=True)
+                        blocked = trace.final_decision is TransferDecision.ABSTAIN
+                    results.append({"scenario_id": sid, "lifecycle_status": updated.lifecycle_status.value,
+                        "final_decision": trace.final_decision.value if trace else None,
+                        "harmful_transfer": not blocked, "incompatible_retrieved": not blocked,
+                        "abstained": blocked, "correct_decision": blocked})
 
             elif kind == "contradictory_evidence":
                 if policy == "no_sharing":

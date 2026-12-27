@@ -493,3 +493,16 @@ verification, and benchmark design. All test results, benchmark metrics, and liv
 reported in this repository were executed locally against real code and databases; simulated
 (`fake`) adapters and deterministic benchmarks are explicitly labelled and separated from live
 LLM runs.
+
+### Latest transfer and UI integration
+
+Workspace links to the knowledge-transfer view at `/?page=transfer`. Experiment
+results have a Transfer tab, and Knowledge Explorer exposes version-specific
+applicability evidence and curator recovery controls. Evaluation Center presents
+recorded four-policy population and eight-scenario transfer-safety studies
+separately. Recorded replay supports genuine cold-runner artifact imports and
+includes an explicitly labelled deterministic SQLite example.
+
+The [latest integration review](docs/integration/UI_BACKEND_HANDOFF_REVIEW.md)
+records the merged backend revision, safety audit, actual local measurements,
+validation results and remaining replay/release dependencies.

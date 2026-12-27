@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "../../../components/shared/Badge";
 import { ApiKeyPanel } from "../ApiKeyPanel";
 import { apiKeyStore, isAuthError, memoryApi } from "../api";
@@ -6,6 +6,7 @@ import { EmptyState, Loading, OffsetPager, RemoteError } from "../ExplorerStates
 import { formatDateTime } from "../format";
 import { MemoryShell } from "../MemoryShell";
 import { useRemote } from "../useRemote";
+import "../memory-polish.css";
 import { ConflictDetail } from "./ConflictDetail";
 import { conflictHash, conflictStatusTone, humanize, parseConflictSelection, severityTone } from "./conflictFormat";
 import { CONFLICT_SEVERITIES, CONFLICT_STATUSES, CONFLICT_TYPES } from "./types";
@@ -32,6 +33,11 @@ export function ConflictReview() {
   const [offset, setOffset] = useState(0);
   const [listVersion, setListVersion] = useState(0);
   const [selected, setSelected] = useState<string | null>(() => parseConflictSelection(window.location.hash));
+  const detailRef = useRef<HTMLDivElement>(null);
+  function selectConflict(id:string) {
+    setSelected(id);
+    if(window.matchMedia("(max-width:900px)").matches) requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:"start"}));
+  }
 
   useEffect(() => {
     const hash = conflictHash(selected);
@@ -67,6 +73,7 @@ export function ConflictReview() {
     setOffset(0);
   }
 
+  const visible = list.data?.conflicts.filter(c=>!search.trim()||`${c.description} ${c.conflict_type} ${c.conflict_id}`.toLowerCase().includes(search.trim().toLowerCase())) ?? [];
   const needsKey = isAuthError(identity.error) || isAuthError(list.error);
   const filtered = filters.status !== "" || filters.conflictType !== "" || filters.severity !== "" || filters.currentOnly;
 
@@ -91,7 +98,7 @@ export function ConflictReview() {
       }
       footer="Conflict decisions are recorded with the authenticated reviewer and never change a lesson's lifecycle status by themselves."
     >
-      <ApiKeyPanel
+      {needsKey && <details className="memory-access" open><summary>API access settings</summary><ApiKeyPanel
         apiKey={apiKey}
         highlight={needsKey}
         hint="Reviewing needs a key whose principal has the conflict_reviewer role; any key can read conflicts. Your decisions are recorded under that principal."
@@ -99,10 +106,10 @@ export function ConflictReview() {
           apiKeyStore.set(value);
           setApiKey(value);
         }}
-      />
+      /></details>}
 
-      <section className="card" aria-label="Filter conflicts">
-        <label>Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Conflict or description"/></label>
+      <section className="card memory-filters" aria-label="Filter conflicts">
+        <label className="memory-search">Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Conflict or description"/></label>
         <div className="controls-row">
           <label>
             Status
@@ -159,7 +166,7 @@ export function ConflictReview() {
             Current lesson versions only
           </label>
           <div className="button-row">
-            <button type="button" className="btn" onClick={() => apply(DEFAULT_FILTERS)}>
+            <button type="button" className="btn" onClick={() => {apply(DEFAULT_FILTERS); setSearch('');}}>
               Reset
             </button>
             <button type="button" className="btn" onClick={list.reload} disabled={list.loading}>
@@ -169,7 +176,7 @@ export function ConflictReview() {
         </div>
       </section>
 
-      <div className={`explorer-layout ${selected ? "explorer-layout-split" : ""}`}>
+      <div className={`explorer-layout memory-workspace conflict-workspace ${selected ? "explorer-layout-split" : ""}`}>
         <section className="card explorer-list" aria-label="Conflicts" aria-busy={list.loading}>
           <div className="section-title-row">
             <h3>{filters.status ? `${humanize(filters.status)} conflicts` : "Conflicts"}</h3>
@@ -177,7 +184,7 @@ export function ConflictReview() {
           </div>
           {list.loading && !list.data ? <Loading label="Loading conflicts…" /> : null}
           {list.error ? <RemoteError error={list.error} title="Could not load conflicts" onRetry={list.reload} /> : null}
-          {list.data && list.data.count === 0 ? (
+          {list.data && visible.length === 0 ? (
             <EmptyState>
               {offset > 0
                 ? "No more conflicts on this page."
@@ -186,55 +193,19 @@ export function ConflictReview() {
                   : "No conflicts have been detected."}
             </EmptyState>
           ) : null}
-          {list.data && list.data.count > 0 ? (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Conflict</th>
-                    <th>Severity</th>
-                    <th>Status</th>
-                    <th>Lessons</th>
-                    <th>Detected</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.data.conflicts.filter(c=>!search||`${c.description} ${c.conflict_type} ${c.conflict_id}`.toLowerCase().includes(search.toLowerCase())).map((conflict) => {
-                    const active = conflict.conflict_id === selected;
-                    return (
-                      <tr key={conflict.conflict_id} className={active ? "explorer-row-active" : undefined}>
-                        <td>
-                          <button
-                            type="button"
-                            className="btn btn-link explorer-lesson-link"
-                            aria-current={active ? "true" : undefined}
-                            onClick={() => setSelected(conflict.conflict_id)}
-                          >
-                            {humanize(conflict.conflict_type)}
-                          </button>
-                          <div className="muted small">{conflict.description}</div>
-                          {conflict.is_current ? null : <Badge tone="warning">superseded version</Badge>}
-                        </td>
-                        <td>
-                          <Badge tone={severityTone(conflict.severity)}>{conflict.severity}</Badge>
-                        </td>
-                        <td>
-                          <Badge tone={conflictStatusTone(conflict.status)}>{conflict.status}</Badge>
-                        </td>
-                        <td className="mono small">
-                          {conflict.affected_versions.map((v) => (
-                            <div key={`${v.lesson_id}-${v.version}`}>
-                              {v.lesson_id} v{v.version}
-                            </div>
-                          ))}
-                        </td>
-                        <td className="small">{formatDateTime(conflict.detected_at)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+          {list.data && visible.length > 0 ? (
+            <ul className="memory-result-list" aria-label="Conflicts on this page">
+              {visible.map(conflict => {
+                const active = conflict.conflict_id === selected;
+                return <li key={conflict.conflict_id} className={active ? "memory-result-active" : undefined}>
+                  <button type="button" className="memory-result" aria-pressed={active} aria-controls="selected-conflict" onClick={()=>selectConflict(conflict.conflict_id)}>
+                    <span className="memory-result-icon conflict-icon" aria-hidden="true">◇</span>
+                    <span className="memory-result-main"><strong>{humanize(conflict.conflict_type)}</strong><span className="memory-result-description">{conflict.description}</span><span className="memory-result-meta">{conflict.affected_versions.length} affected version(s) · {formatDateTime(conflict.detected_at)}{!conflict.is_current && ' · Superseded version'}</span></span>
+                    <span className="memory-result-end"><Badge tone={severityTone(conflict.severity)}>{conflict.severity}</Badge><Badge tone={conflictStatusTone(conflict.status)}>{humanize(conflict.status)}</Badge></span>
+                  </button>
+                </li>;
+              })}
+            </ul>
           ) : null}
           {list.data && (list.data.count > 0 || offset > 0) ? (
             <OffsetPager
@@ -251,14 +222,14 @@ export function ConflictReview() {
         </section>
 
         {selected ? (
-          <ConflictDetail
+          <div id="selected-conflict" ref={detailRef} className="memory-inspector"><ConflictDetail
             key={selected}
             api={api}
             conflictId={selected}
             identity={identity.data}
             onChanged={() => setListVersion((value) => value + 1)}
             onClose={() => setSelected(null)}
-          />
+          /></div>
         ) : null}
       </div>
     </MemoryShell>

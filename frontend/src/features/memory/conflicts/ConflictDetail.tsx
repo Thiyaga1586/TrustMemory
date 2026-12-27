@@ -38,6 +38,7 @@ export function ConflictDetail({
   // After an action the server's response is shown immediately (no refetch needed).
   const [latest, setLatest] = useState<ConflictView | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
+  const [section,setSection]=useState<"compare"|"evidence"|"history">("compare");
   useEffect(() => setLatest(null), [remote.data]);
   const conflict = latest ?? remote.data;
 
@@ -145,19 +146,21 @@ export function ConflictDetail({
         />
       </div>
 
-      <EvidencePanel evidence={evidence} />
-
+      <nav className="memory-section-switch" aria-label="Conflict sections">
+        {(["compare", "evidence", "history"] as const).map(item=><button key={item} type="button" aria-pressed={section===item} onClick={()=>setSection(item)}>{item==='compare'?'Compare lessons':item==='evidence'?'Evidence':'Audit history'}</button>)}
+      </nav>
+      {section==='compare'&&<>
       <div className={conflictSides(conflict).length > 1 ? "grid-two explorer-grid" : undefined}>
         {conflictSides(conflict).map((side) => (
           <LessonVersionPanel key={side.role} api={api} side={side} evidence={evidence} />
         ))}
-      </div>
-
-      {identity?.permissions.read_conflict_history ? (
+      </div><EvidencePanel evidence={evidence}/></>}
+      {section==='evidence'&&<><EvidencePanel evidence={evidence}/><JsonBlock value={conflict} summary="Raw conflict record (JSON)"/></>}
+      {section==='history' && identity?.permissions.read_conflict_history ? (
         <ConflictHistory key={historyVersion} api={api} conflictId={conflict.conflict_id} />
       ) : null}
 
-      <JsonBlock value={conflict} summary="Raw conflict record (JSON)" />
+      {section==='history' && !identity?.permissions.read_conflict_history && <p className="muted">Audit history requires read permission.</p>}
     </section>
   );
 }

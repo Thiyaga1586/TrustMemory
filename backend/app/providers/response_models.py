@@ -93,6 +93,9 @@ class ExtractionResponse(StrictModel):
         ]
         if missing:
             raise ValueError(f"non-abstaining extraction is missing required fields: {', '.join(missing)}")
+        claim_ids = [claim.claim_id for claim in self.claims]
+        if len(claim_ids) != len(set(claim_ids)):
+            raise ValueError("claim_id values must be unique within a lesson")
         if not self.expected_effects:
             raise ValueError("non-abstaining extraction requires expected_effects")
         if not self.claims:

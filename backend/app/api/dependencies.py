@@ -34,3 +34,38 @@ def authorize_live_run(request: Request, agent_id: str | None = None) -> None:
 
 
 __all__ = ["get_app_settings", "get_container"]
+
+
+def mode_service_for(container: DependencyContainer, provider_route: str):
+    """Select only server-configured inference routes, retaining shared services."""
+    if provider_route == "groq":
+        from backend.app.orchestration.dependency_container import build_container
+        from backend.app.core.errors import ConfigError
+        routes = getattr(container.provider, "routes", [])
+        if not routes or routes[0][0] != "groq":
+            raise ConfigError("The configured provider does not offer a Groq route.")
+        return build_container(container.settings, provider=routes[0][2].with_retry_limit(2), memory=container.memory,
+                               verifier=container.verifier, registry=container.registry,
+                               lineage_store=container.lineage_store).mode_service
+    implementation = container.provider.describe().implementation
+    if provider_route == "auto" and implementation not in {"OllamaProvider", "LiveFallbackProvider"}:
+        return container.mode_service
+    import os
+    from backend.app.orchestration.dependency_container import build_container
+    from backend.app.providers.llm_provider import OpenAICompatibleProvider
+    provider = container.provider if provider_route == "auto" else OpenAICompatibleProvider(
+        api_key="ollama",
+        base_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/") + "/v1",
+        model_id=os.environ.get("OLLAMA_MODEL", "qwen3.5:9b"),
+        timeout_seconds=120, max_retries=0, max_output_tokens=2400, local_ollama=True,
+    )
+    from dataclasses import replace
+    from backend.app.agents.registry import AgentRegistry
+    # Local prompt processing is slower than hosted inference. Preserve permissions
+    # and enablement, but allow the bounded two-call reasoning/interpretation flow.
+    local_registry = AgentRegistry(profile.model_copy(update={"timeout_seconds": 300.0})
+                                   for profile in container.registry.list_agents())
+    settings = replace(container.settings, agent_timeout_seconds=300.0)
+    return build_container(settings, provider=provider, memory=container.memory,
+                           verifier=container.verifier, registry=local_registry,
+                           lineage_store=container.lineage_store).mode_service

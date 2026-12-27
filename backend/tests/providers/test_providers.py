@@ -402,3 +402,45 @@ def test_settings_public_diagnostics_never_expose_secrets() -> None:
     assert diagnostics["llm_api_key_configured"] is True
     assert diagnostics["llm_base_url_configured"] is True
     assert "llm_api_key" not in diagnostics
+
+
+def test_local_ollama_uses_schema_and_honest_identity():
+    def handler(request):
+        body = json.loads(request.content)
+        assert body['think'] is False
+        assert request.url.path == '/api/chat'
+        assert body['format']['type'] == 'object'
+        assert body['options']['num_ctx'] == 8192
+        return httpx.Response(200, json={'model':'qwen3.5:9b','message':{'content':'{"ok":true}'},'prompt_eval_count':20,'eval_count':5})
+    provider = OpenAICompatibleProvider(api_key='ollama', base_url='http://localhost:11434/v1',
+        model_id='qwen3.5:9b', local_ollama=True, transport=httpx.MockTransport(handler))
+    result = provider.generate_structured(fixture_request())
+    assert result.provider == 'ollama'
+    assert result.adapter == 'OllamaProvider'
+    assert provider.describe().is_simulated is False
+
+
+@pytest.mark.parametrize("message", [None, "invalid", []])
+def test_local_malformed_envelope_is_structured_error(message):
+    provider = OpenAICompatibleProvider(api_key="ollama", base_url="http://localhost:11434/v1",
+        model_id="qwen3.5:9b", local_ollama=True,
+        transport=httpx.MockTransport(lambda request: httpx.Response(200,json={"message":message})))
+    response = provider.generate_structured(fixture_request())
+    assert response.output is None
+    assert response.parse_error
+
+
+def test_direct_route_waits_for_token_quota_without_mutating_fallback():
+    calls = []
+    sleeps = []
+    def handler(request):
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={'retry-after':'0'}, json={'error':'test quota'})
+        return httpx.Response(200, json=chat_completion('{"ok":true}'))
+    original = OpenAICompatibleProvider(api_key='test',base_url='https://example.invalid/v1',
+        model_id='demo',max_retries=0,transport=httpx.MockTransport(handler),sleep_fn=sleeps.append)
+    response = original.with_retry_limit(2).generate_structured(fixture_request())
+    assert response.output == {'ok':True}
+    assert sleeps == [15.0]
+    assert original._max_retries == 0

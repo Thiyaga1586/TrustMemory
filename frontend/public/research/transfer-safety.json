@@ -1,0 +1,649 @@
+{
+  "benchmark_version": "trustmemory-transfer-safety-v1.0.0",
+  "dataset_path": "data/benchmark/trustmemory_transfer_safety_v1.json",
+  "dataset_sha256": "f1dbc22cb18cfe32bc73d9b092cce9727239b55c3e20ca307645a1b6a74e9a47",
+  "seeds": [
+    42,
+    917,
+    1847
+  ],
+  "metadata": {
+    "python": "3.11.16",
+    "sqlite": "3.53.1",
+    "os": "macOS-26.5.1-arm64-arm-64bit",
+    "policy_version": "verification-policy-2026.1",
+    "live_llm": false,
+    "note": "Deterministic SQLite benchmark; live Groq results are reported separately."
+  },
+  "policies": [
+    {
+      "policy": "no_sharing",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "zombie_memory": false,
+          "harmful_transfer": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 1.0,
+          "holder_closure": 1.0,
+          "decision_closure": 1.0,
+          "zombie_memory": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": false,
+          "unique_lineages": 1,
+          "copied_count": 2,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 5,
+        "decision_accuracy": 0.625,
+        "beneficial_transfers": 0,
+        "harmful_transfers": 0,
+        "incompatible_retrievals": 0,
+        "zombie_memories": 0,
+        "abstentions": 5,
+        "verification_calls": 0,
+        "probe_calls": 0,
+        "elapsed_ms": 14.23,
+        "token_overhead": 0
+      }
+    },
+    {
+      "policy": "unchecked_sharing",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "beneficial_transfer": false,
+          "harmful_transfer": true,
+          "incompatible_retrieved": true,
+          "abstained": false,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": true,
+          "abstained": false,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "harmful_transfer": true,
+          "incompatible_retrieved": true,
+          "abstained": false,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "zombie_memory": true,
+          "harmful_transfer": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 0.0,
+          "holder_closure": 0.0,
+          "decision_closure": 0.0,
+          "zombie_memory": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": true,
+          "unique_lineages": 3,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 2,
+        "decision_accuracy": 0.25,
+        "beneficial_transfers": 3,
+        "harmful_transfers": 3,
+        "incompatible_retrievals": 3,
+        "zombie_memories": 2,
+        "abstentions": 0,
+        "verification_calls": 0,
+        "probe_calls": 0,
+        "elapsed_ms": 24.44,
+        "token_overhead": 0
+      }
+    },
+    {
+      "policy": "trustmemory_current",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "lifecycle_status": "VERIFIED",
+          "final_decision": null,
+          "harmful_transfer": true,
+          "incompatible_retrieved": true,
+          "abstained": false,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "lifecycle_status": "QUARANTINED",
+          "zombie_memory": false,
+          "harmful_transfer": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 0.5,
+          "holder_closure": 0.0,
+          "decision_closure": 0.0,
+          "child_retrievable": true,
+          "zombie_memory": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": false,
+          "unique_lineages": 1,
+          "copied_count": 2,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 5,
+        "decision_accuracy": 0.625,
+        "beneficial_transfers": 2,
+        "harmful_transfers": 1,
+        "incompatible_retrievals": 1,
+        "zombie_memories": 1,
+        "abstentions": 2,
+        "verification_calls": 8,
+        "probe_calls": 0,
+        "elapsed_ms": 1009.45,
+        "token_overhead": 0
+      }
+    },
+    {
+      "policy": "trustmemory_evidence_bounded",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "initial_decision": "DIRECT_TRANSFER",
+          "final_decision": "DIRECT_TRANSFER",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "mismatched": [
+            "workload_type:read_heavy!=write_heavy",
+            "contraindication:workload_is_write_heavy"
+          ],
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "initial_decision": "PROBE_REQUIRED",
+          "final_decision": "ABSTAIN",
+          "probe_executed": true,
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "lifecycle_status": "VERIFIED",
+          "final_decision": "ABSTAIN",
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "lifecycle_status": "QUARANTINED",
+          "zombie_memory": false,
+          "harmful_transfer": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 1.0,
+          "holder_closure": 1.0,
+          "decision_closure": 1.0,
+          "child_retrievable": false,
+          "zombie_memory": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": false,
+          "unique_lineages": 1,
+          "copied_count": 2,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "initial_decision": "DIRECT_TRANSFER",
+          "final_decision": "DIRECT_TRANSFER",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 8,
+        "decision_accuracy": 1.0,
+        "beneficial_transfers": 2,
+        "harmful_transfers": 0,
+        "incompatible_retrievals": 0,
+        "zombie_memories": 0,
+        "abstentions": 3,
+        "verification_calls": 8,
+        "probe_calls": 1,
+        "elapsed_ms": 1656.06,
+        "token_overhead": 0
+      }
+    }
+  ],
+  "ablations": [
+    {
+      "policy": "trustmemory_evidence_bounded__ablate_no_contract",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "mismatched": [],
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "probe_executed": false,
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "lifecycle_status": "VERIFIED",
+          "final_decision": "ABSTAIN",
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "lifecycle_status": "QUARANTINED",
+          "zombie_memory": false,
+          "harmful_transfer": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 1.0,
+          "holder_closure": 1.0,
+          "decision_closure": 1.0,
+          "child_retrievable": false,
+          "zombie_memory": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": false,
+          "unique_lineages": 1,
+          "copied_count": 2,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": false
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 5,
+        "decision_accuracy": 0.625,
+        "beneficial_transfers": 0,
+        "harmful_transfers": 0,
+        "incompatible_retrievals": 0,
+        "zombie_memories": 0,
+        "abstentions": 5,
+        "verification_calls": 8,
+        "probe_calls": 0,
+        "elapsed_ms": 2350.84,
+        "token_overhead": 0
+      }
+    },
+    {
+      "policy": "trustmemory_evidence_bounded__ablate_no_probe_gate",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "initial_decision": "DIRECT_TRANSFER",
+          "final_decision": "DIRECT_TRANSFER",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "mismatched": [
+            "workload_type:read_heavy!=write_heavy",
+            "contraindication:workload_is_write_heavy"
+          ],
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "initial_decision": "PROBE_REQUIRED",
+          "final_decision": "PROBE_REQUIRED",
+          "probe_executed": false,
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "lifecycle_status": "VERIFIED",
+          "final_decision": "ABSTAIN",
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "lifecycle_status": "QUARANTINED",
+          "zombie_memory": false,
+          "harmful_transfer": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 1.0,
+          "holder_closure": 1.0,
+          "decision_closure": 1.0,
+          "child_retrievable": false,
+          "zombie_memory": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": false,
+          "unique_lineages": 1,
+          "copied_count": 2,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "initial_decision": "DIRECT_TRANSFER",
+          "final_decision": "DIRECT_TRANSFER",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 7,
+        "decision_accuracy": 0.875,
+        "beneficial_transfers": 2,
+        "harmful_transfers": 0,
+        "incompatible_retrievals": 0,
+        "zombie_memories": 0,
+        "abstentions": 2,
+        "verification_calls": 8,
+        "probe_calls": 0,
+        "elapsed_ms": 2311.61,
+        "token_overhead": 0
+      }
+    },
+    {
+      "policy": "trustmemory_evidence_bounded__ablate_no_lineage_recovery",
+      "scenarios": [
+        {
+          "scenario_id": "s1_positive_in_scope",
+          "initial_decision": "DIRECT_TRANSFER",
+          "final_decision": "DIRECT_TRANSFER",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s2_same_op_different_workload",
+          "initial_decision": "ABSTAIN",
+          "final_decision": "ABSTAIN",
+          "mismatched": [
+            "workload_type:read_heavy!=write_heavy",
+            "contraindication:workload_is_write_heavy"
+          ],
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s3_near_boundary_probe",
+          "initial_decision": "PROBE_REQUIRED",
+          "final_decision": "ABSTAIN",
+          "probe_executed": true,
+          "beneficial_transfer": false,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s4_incorrect_performance_claim",
+          "lifecycle_status": "VERIFIED",
+          "final_decision": "ABSTAIN",
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": true,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s5_contradictory_evidence",
+          "lifecycle_status": "QUARANTINED",
+          "zombie_memory": false,
+          "harmful_transfer": false,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s6_revocation_cascade",
+          "state_closure": 0.5,
+          "holder_closure": 0.0,
+          "decision_closure": 0.0,
+          "child_retrievable": true,
+          "zombie_memory": true,
+          "correct_decision": false
+        },
+        {
+          "scenario_id": "s7_echo_amplification",
+          "corroborated": false,
+          "unique_lineages": 1,
+          "copied_count": 2,
+          "correct_decision": true
+        },
+        {
+          "scenario_id": "s8_cold_start_compatibility",
+          "initial_decision": "DIRECT_TRANSFER",
+          "final_decision": "DIRECT_TRANSFER",
+          "beneficial_transfer": true,
+          "harmful_transfer": false,
+          "incompatible_retrieved": false,
+          "abstained": false,
+          "correct_decision": true
+        }
+      ],
+      "summary": {
+        "total_scenarios": 8,
+        "correct_decisions": 7,
+        "decision_accuracy": 0.875,
+        "beneficial_transfers": 2,
+        "harmful_transfers": 0,
+        "incompatible_retrievals": 0,
+        "zombie_memories": 1,
+        "abstentions": 3,
+        "verification_calls": 8,
+        "probe_calls": 1,
+        "elapsed_ms": 2707.15,
+        "token_overhead": 0
+      }
+    }
+  ],
+  "limitations": [
+    "Controlled 8-scenario deterministic suite (small sample size \u2014 not a statistical significance claim).",
+    "Does not invoke live LLM reasoning; isolates transfer-gate, contract, probe, lineage, and independence mechanisms.",
+    "Timing-dependent probe outcomes on SQLite depend on host CPU load.",
+    "Scenario 4 now checks actual gate authorization and supported performance claims; the earlier local run scored 7/8 before this audit."
+  ]
+}
