@@ -193,16 +193,40 @@ class LineageStore:
         child_version: int,
         reason: str = "derived from parent lesson",
     ) -> LineageEdge:
-        edge = LineageEdge(
-            edge_id=f"edge_{uuid.uuid4().hex[:20]}",
-            edge_type=LineageEdgeType.DERIVED_FROM,
-            source_id=parent_lesson_id,
-            source_version=parent_version,
-            target_id=child_lesson_id,
-            target_version=child_version,
-            reason=reason[:500],
-        )
+        """Idempotently record a ``DERIVED_FROM`` edge between exact lesson versions."""
         with self._conn() as conn:
+            existing = conn.execute(
+                "SELECT * FROM lineage_edges WHERE edge_type = ? "
+                "AND source_id = ? AND source_version = ? "
+                "AND target_id = ? AND target_version = ? LIMIT 1",
+                (
+                    LineageEdgeType.DERIVED_FROM.value,
+                    parent_lesson_id,
+                    parent_version,
+                    child_lesson_id,
+                    child_version,
+                ),
+            ).fetchone()
+            if existing is not None:
+                return LineageEdge(
+                    edge_id=existing["edge_id"],
+                    edge_type=LineageEdgeType(existing["edge_type"]),
+                    source_id=existing["source_id"],
+                    source_version=existing["source_version"],
+                    target_id=existing["target_id"],
+                    target_version=existing["target_version"],
+                    reason=existing["reason"],
+                    created_at=existing["created_at"],
+                )
+            edge = LineageEdge(
+                edge_id=f"edge_{uuid.uuid4().hex[:20]}",
+                edge_type=LineageEdgeType.DERIVED_FROM,
+                source_id=parent_lesson_id,
+                source_version=parent_version,
+                target_id=child_lesson_id,
+                target_version=child_version,
+                reason=reason[:500],
+            )
             conn.execute(
                 "INSERT INTO lineage_edges VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (

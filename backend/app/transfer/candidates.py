@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from backend.app.adapters.memory.live_memory_client import LiveMemoryAdapter
-from backend.app.contracts.enums import LessonLifecycleStatus, ScopeMatchLevel
+from backend.app.contracts.enums import FaultType, LessonLifecycleStatus, ScopeMatchLevel
 from backend.app.contracts.lessons import LessonRecord, LessonReference
 from backend.app.contracts.retrieval import (
     ExcludedLesson,
@@ -29,6 +29,7 @@ from backend.app.contracts.retrieval import (
 )
 from backend.app.contracts.tasks import TaskContext
 from backend.app.domain.scope import check_lesson_scope
+from backend.app.memory.enums import ConflictStatus, ConflictType
 from backend.app.transfer.applicability import build_applicability_contract, task_fingerprint
 from backend.app.transfer.contracts import (
     ApplicabilityContract,
@@ -41,6 +42,51 @@ from backend.app.transfer.lineage import LineageStore
 from backend.app.verification.service import RealVerifier
 
 ELIGIBLE_CANDIDATE_STATUSES = frozenset({LessonLifecycleStatus.VERIFIED, LessonLifecycleStatus.CONDITIONAL})
+PERFORMANCE_FAULT_TYPES = frozenset(
+    {
+        FaultType.SLOW_QUERY,
+        FaultType.STALE_STATISTICS,
+        FaultType.REPEATED_SAFE_READS,
+    }
+)
+ACTIVE_CONFLICT_STATUSES = frozenset({ConflictStatus.OPEN, ConflictStatus.UNDER_REVIEW})
+MATERIAL_CONFLICT_TYPES = frozenset(
+    {
+        ConflictType.CONTRADICTORY_CLAIMS,
+        ConflictType.CONTRADICTORY_ACTIONS,
+        ConflictType.OUTCOME_CONTRADICTION,
+        ConflictType.VERIFICATION_DISAGREEMENT,
+    }
+)
+
+
+def _has_active_material_conflict(memory: Any, lesson_id: str, lesson_version: int) -> tuple[bool, str | None]:
+    """Fail-closed check for unresolved material conflicts bound to this exact version.
+
+    Harmless ``DUPLICATE_LESSON`` and ``OVERLAPPING_SCOPE`` findings do NOT block transfer.
+    """
+    if not isinstance(memory, LiveMemoryAdapter):
+        return False, None
+    try:
+        conflicts = memory.services.conflicts.list_conflicts(
+            lesson_id=lesson_id,
+            current_only=True,
+            limit=200,
+        )
+    except Exception as exc:
+        return True, f"conflict_check_failed:{type(exc).__name__}"
+    for conflict in conflicts:
+        if conflict.status not in ACTIVE_CONFLICT_STATUSES:
+            continue
+        if conflict.conflict_type not in MATERIAL_CONFLICT_TYPES:
+            continue
+        matches_primary = conflict.lesson_id == lesson_id and conflict.lesson_version == lesson_version
+        matches_other = (
+            conflict.other_lesson_id == lesson_id and conflict.other_lesson_version == lesson_version
+        )
+        if matches_primary or matches_other:
+            return True, f"active_material_conflict:{conflict.conflict_type.value}:{conflict.conflict_id}"
+    return False, None
 
 
 @dataclass(frozen=True)
@@ -191,6 +237,18 @@ def discover_gate_candidates(
                 )
             )
             return
+        conflict_blocked, conflict_reason = _has_active_material_conflict(
+            memory, lesson.lesson_id, lesson.version
+        )
+        if conflict_blocked:
+            excluded.append(
+                ExcludedLesson(
+                    lesson_id=lesson.lesson_id,
+                    version=lesson.version,
+                    reason=(conflict_reason or "active_material_conflict")[:500],
+                )
+            )
+            return
         # Own private knowledge is separate; gate governs cross-agent shared transfer.
         if lesson.draft.provenance.source_agent_id == receiving_agent_id and existing is None:
             return
@@ -247,8 +305,14 @@ def authorize_starter_pack(
     lineage_store: LineageStore,
     run_probe: bool = True,
     max_candidates: int = 10,
+    require_performance_claim: bool | None = None,
 ) -> StarterPackAuthorization:
     """Run Stage A discovery + Stage B gate authorization (strictly fail-closed)."""
+    needs_performance_claim = (
+        task.fault_type in PERFORMANCE_FAULT_TYPES
+        if require_performance_claim is None
+        else require_performance_claim
+    )
     candidates, discovery_excluded = discover_gate_candidates(
         memory=memory,
         starter_pack=starter_pack,
@@ -285,6 +349,7 @@ def authorize_starter_pack(
                 receiving_agent_id=receiving_agent_id,
                 sandbox=sandbox,
                 run_probe=bool(run_probe and sandbox is not None),
+                require_performance_claim=needs_performance_claim,
             )
             ev_list.append(
                 f"gate_evaluated:{lesson.lesson_id}@v{lesson.version}:{trace.final_decision.value}"
@@ -296,9 +361,14 @@ def authorize_starter_pack(
                 )
 
             if trace.final_decision is TransferDecision.DIRECT_TRANSFER:
-                # Re-verify revocation immediately before issuing delivery receipt (fail closed).
+                # Re-verify revocation and unresolved material conflicts immediately before delivery.
                 if lineage_store.is_revoked(lesson.lesson_id, lesson.version):
                     raise RuntimeError("lesson_revoked_before_delivery")
+                conflict_now, conflict_reason = _has_active_material_conflict(
+                    memory, lesson.lesson_id, lesson.version
+                )
+                if conflict_now:
+                    raise RuntimeError(conflict_reason or "active_material_conflict_before_delivery")
                 delivery_id = lineage_store.record_delivery(
                     lesson_id=lesson.lesson_id,
                     lesson_version=lesson.version,

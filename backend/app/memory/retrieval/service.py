@@ -358,7 +358,7 @@ class RetrievalService(RepositoryBase):
                 )
             )
 
-        # Trust/freshness is informational only: it adds limitations, never changes ranking.
+        # Trust/freshness adds limitations and, in strict mode, applies a bounded ranking multiplier below.
         if candidates:
             now = self._clock()
             for cand in candidates:

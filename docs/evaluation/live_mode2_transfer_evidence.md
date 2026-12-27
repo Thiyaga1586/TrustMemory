@@ -4,9 +4,10 @@
 
 - **Run ID:** `20261226T112934Z`
 - **Source Backend SHA:** `73a1c9811a24e89a32a5d485f08876eded6a37e2`
-- **Local Artifact Pair (git-ignored, `0` secret hits):**
-  - `data/evaluation/final-live-groq-evidence-bounded/summary.json` (10,637 bytes)
-  - `data/evaluation/final-live-groq-evidence-bounded/raw_redacted.json` (118,189 bytes)
+- **Tracked Public Artifact Pair (clean-clone reproducible, `0` secret/PII hits):**
+  - `demo_evidence/live-groq-20261226T112934Z/summary.json` (10,364 bytes)
+  - `demo_evidence/live-groq-20261226T112934Z/raw_redacted.json` (115,179 bytes)
+  *(Exact copy of `data/evaluation/final-live-groq-evidence-bounded/`; recorded from ancestor backend SHA `73a1c98`, not executed on `main`.)*
 - **Initial Database Counts (verified from persistence API):** `alpha_episodes=0`, `beta_episodes=0`, `lessons=0`; `beta_episodes_before_first_run=0`
 - **Simulation Flags:** `dependencies_simulated=false`, `provider_mode=LIVE`
 - **Alpha Model:** `groq` / `openai/gpt-oss-120b` (`LIVE`)

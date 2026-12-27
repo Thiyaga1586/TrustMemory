@@ -48,7 +48,7 @@ def run_demo(request: DemoRequest, principal: Principal = Depends(get_principal)
                                     evidence_path=root / "evidence.sqlite3")
             container = build_container(settings, memory=LiveMemoryAdapter(memory), verifier=verifier)
             dataset, _ = load_dataset()
-            good = next(c for c in dataset.cases if c.case_id == "case_02")
+            good = next(c for c in dataset.cases if c.case_id == "case_01")
             bad = next(c for c in dataset.cases if c.category == "contradictory" and c.claim == "negative_correctness")
             run_id = uuid4().hex
             task = task_for(good, f"task_demo_{run_id}")

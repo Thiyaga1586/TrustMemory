@@ -35,7 +35,7 @@ AGENT EXECUTION -> EXECUTION TRACE -> EXPERIENCE EXTRACTION -> STRUCTURED LESSON
 | --- | --- | --- |
 | Shared contracts and ports, agents, model provider, orchestration (modes 1–3), agent APIs, Agent Workspace UI | Member 1 | Implemented (`feat/agent-orchestration`) |
 | Collective memory: SQLite storage, lifecycle, retrieval, trust and freshness, conflict detection and review, Memory API, Knowledge Explorer and Conflict Review UIs | Member 2 | Implemented and connected in live mode |
-| Independent sandbox, fixture execution, verification engine, benchmark, Verification Lab | Member 3 | Backend implemented; UI deferred |
+| Independent sandbox, fixture execution, verification engine, benchmark, Verification & Research UI | Member 3 | Implemented and integrated on `main` |
 
 ## Architecture
 
@@ -111,17 +111,18 @@ Full reference: [docs/member2/database.md](docs/member2/database.md).
   - Manual transitions (curator) require a reason and follow a fixed transition graph.
   - Outcome feedback is recorded per lesson version and never changes status.
 - **Retrieval.**
-  - Lexical search with FTS5 and BM25, weighted by column.
+  - Hybrid search with FTS5 and BM25, weighted by column, plus default handcrafted domain
+    vectors (`DomainEmbeddingProvider`) and optional sentence-transformer embeddings.
   - Only `VERIFIED` lessons are eligible, plus `CONDITIONAL` on request. Member 1's scope check
     is applied, and every excluded lesson comes with a reason.
   - Starter packs for agents.
-  - Read-only; no embeddings.
 - **Trust and freshness.**
   - Computed on demand from stored evidence: the applied verification report, provenance and
     outcomes.
   - Freshness decays with the age of the newest evidence.
   - Trust levels are HIGH, MEDIUM, LOW and UNTRUSTED.
-  - Shown as warnings in retrieval results; never stored and never changes ranking or status.
+  - Shown as warnings in retrieval results; in strict mode, applies a bounded trust/freshness
+    multiplier to the combined rank (never changes lifecycle status).
 - **Conflicts.**
   - Rule-based detectors:
     - contradictory claims;
@@ -240,11 +241,11 @@ tab only and is sent only as an `Authorization: Bearer` header.
 
 ```powershell
 cd frontend
-npm run build                                   # Member 1's build: index.html only
-npx vite build --config vite.memory.config.ts   # index.html + knowledge.html + conflicts.html
+npm run build                                   # builds index.html + knowledge.html + conflicts.html via vite.config.ts
 ```
 
-`vite.memory.config.ts` extends Member 1's `vite.config.ts` and only adds the two Member 2 pages.
+`frontend/vite.config.ts` directly configures all three entry points (`index.html`,
+`knowledge.html`, `conflicts.html`).
 
 ## Authentication
 
@@ -286,20 +287,22 @@ $env:MEMORY_API_KEYS = '[{"principal":"reviewer_1","roles":["conflict_reviewer",
 ## Tests and checks
 
 ```powershell
-# Whole backend suite (Member 1 + Member 2; 690 tests)
-.\.venv\Scripts\python.exe -m pytest
+# Whole backend suite (807 tests passed on ab10234 / Windows 11)
+.\.venv\Scripts\python.exe -m pytest backend/tests --tb=short
 
-# Member 2 only (485 tests; each test uses its own temporary SQLite database)
+# Member 2 memory tests (488 tests; each test uses its own temporary SQLite database)
 .\.venv\Scripts\python.exe -m pytest backend/tests/memory
 
-# Frontend type-check and builds
+# Transfer & Mode 2 gate tests (includes P0/P1 PS12 hardening integration tests)
+.\.venv\Scripts\python.exe -m pytest backend/tests/transfer -ra
+
+# Frontend type-check and production build (all 3 HTML entry points)
 cd frontend
 npx tsc -b
 npm run build
-npx vite build --config vite.memory.config.ts
 
-# Member 2 frontend helper tests (Node >= 22.6)
-node --test tests/memory/format.test.ts tests/memory/conflictFormat.test.ts
+# Frontend unit tests (21 tests; Node >= 22.6)
+node --test tests/experience/*.test.ts tests/memory/*.test.ts
 ```
 
 `scripts\member1\run_tests.ps1` and `scripts\member1\smoke_test.ps1` run Member 1's checks.
@@ -334,11 +337,21 @@ SQLite migrations, disabling strict retrieval, or weakening Member 3's verifier 
    fail-closed reconciliation, and `state_closure`, `holder_closure`, and `decision_closure`
    ratios. Unused delivered lessons are recorded explicitly as `lesson_unused` rather than
    receiving fabricated `DECIDED_WITH` receipts.
-5. **Independence-Aware Evidence** — lineage-deduplicated corroboration so echoed/copied agent
-   claims never count as independent verification.
+5. **Independence-Aware Evidence (evaluation helper)** — `assess_evidence_independence()`
+   is implemented and evaluated in an adversarial echo-amplification mechanism scenario
+   (`transfer_safety`); it is not yet enforced inside the live verification admission path.
 
-API endpoints under `/api/v1/transfer`: `POST /evaluate`, `GET /contracts/{lesson_id}`,
-`GET /lineage/{lesson_id}`, `POST /revoke`, `GET /decisions`.
+API endpoints under `/api/v1/transfer` (all 6 routes):
+`POST /evaluate`, `GET /contracts/{lesson_id}`, `GET /lineage/{lesson_id}`,
+`GET /probes/{probe_id}`, `POST /revoke`, `GET /decisions`.
+
+**Tracked public live Groq replay pair (clean-clone reproducible):**
+`demo_evidence/live-groq-20261226T112934Z/raw_redacted.json` and `summary.json`
+(recorded live Groq run `20261226T112934Z` from backend SHA `73a1c9811a24e89a32a5d485f08876eded6a37e2`;
+0 secret/PII hits). Import both files together via
+**Workspace → Inspect knowledge transfer → Recorded replay → Experiment artifacts**.
+The bundled `frontend/public/research/recorded-transfer.json` is a separate deterministic
+simulated example.
 
 ```powershell
 # Self-contained 4-part judge demo (real SQLite memory, verifier, sandbox & lineage recovery)
@@ -368,11 +381,17 @@ See the timestamped script and recording checklist in [docs/demo/final_judge_dem
   `0` harmful, `0` zombies vs. `6/8` current (`1` zombie) and `2/8` unchecked (`3` harmful, `2`
   zombies); removing contracts drops to `5/8`, removing probes to `7/8`, removing lineage
   recovery to `7/8`.
-- **576-task frozen PS12 population benchmark (`ps12_v1.json`):** TrustMemory eliminates false
-  accepts (`0/12` vs. `12/12` unchecked) and cuts harmful retrieval (`0.0–1.5%` vs. `69.5%`
-  unchecked). Because Member 2 strict retrieval pre-filtered incompatible candidates, the gate
-  saw `0` probes and `0` abstentions here; task-success deltas (`97/144` vs. `94/144` current)
-  are not statistically significant.
+- **576-task frozen PS12 population benchmark (`ps12_v1.json`, `SHA-256: 2b420e7a7c531a53458fd998db3f88f755ec17bd698332420ac24afecb59d05f`):**
+  Studies are kept strictly separate by environment:
+  - *UI author's local macOS run (`frontend/public/research/population.json`):* all four policies
+    scored **`119/144`** task success (no task-success uplift claimed), while TrustMemory cut
+    median diagnostic steps (`26` → `16`), median duplicate steps (`11` → `0`), and harmful
+    retrievals (`82/132` unchecked → `0/95`).
+  - *Windows 11 run:* `92/144` no-sharing, `95/144` unchecked, `94/144` current, `97/144`
+    evidence-bounded (`0/12` false accepts; paired differences not statistically significant).
+  - *Metric note:* negative transfer counts a harmful first shared attempt even if a fallback
+    diagnostic action later succeeds within the tool budget. Strict retrieval pre-filtered
+    incompatible candidates in this workload, so the gate saw `0` probes and `0` abstentions here.
 
 **Frontend & UI integration:** The full integrated frontend (`feat/ui`, merged into
 `integration/final-release`) includes the Knowledge-transfer Workspace (`/?page=transfer`),
@@ -401,12 +420,15 @@ DEPENDENCY_MODE=live LLM_PROVIDER=fake MEMORY_API_AUTH_MODE=disabled python -m u
 python -m backend.app.evaluation --output data/evaluation
 ```
 
-The existing frontend has older PostgreSQL demo presets. Use the SQLite examples in `docs/member3/examples/` for real verification. Member 3's new verification and evaluation frontend views are deferred. The live orchestration APIs require existing memory credentials unless local development authentication is explicitly disabled.
+The live application integrates SQLite fixtures and verification alongside the Knowledge-transfer
+Workspace, Evaluation Center research studies, Knowledge Explorer applicability details, and
+Curator recovery controls. The live orchestration APIs require existing memory credentials
+unless local development authentication is explicitly disabled.
 
 **Deployment requirements:**
 
-- **Build all pages.** `npm run build` builds only `index.html`. Ship the Member 2 pages with
-  `vite.memory.config.ts`, or add their HTML inputs to `vite.config.ts` (Member 1's file).
+- **Build all pages.** `npm run build` uses `frontend/vite.config.ts` to build `index.html`,
+  `knowledge.html`, and `conflicts.html`.
 - **CORS.** Needed only if the frontend is served from a different origin than the API.
   Member 1's CORS settings in `backend/app/main.py` must then add `Authorization` to
   `allow_headers` and `X-Has-More` and `X-Next-Offset` to `expose_headers`. Same-origin hosting
