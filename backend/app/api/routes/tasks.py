@@ -13,6 +13,7 @@ import uuid
 from fastapi import APIRouter, Depends, Request
 
 from backend.app.api.dependencies import authorize_live_run, get_container
+from backend.app.api.rate_limit import enforce_live_mode_rate_limit
 from backend.app.agents.safety import safe_identifier
 from backend.app.contracts.agents import AgentProfile, AgentRun, ModelMetadata
 from backend.app.contracts.base import utc_now
@@ -116,7 +117,9 @@ def build_run_response(result: ModeResult, *, container: DependencyContainer) ->
 def run_task(
     request: RunRequest, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> RunResponse:
-    authorize_live_run(http_request, request.agent_id)
+    principal_id = authorize_live_run(http_request, request.agent_id)
+    if principal_id:
+        enforce_live_mode_rate_limit(http_request, principal_id)
     if request.mode is not ExecutionMode.MODE_2_SOLVE_AND_VERIFY:
         raise ValidationProblem(
             "POST /api/v1/tasks/run supports only MODE_2_SOLVE_AND_VERIFY. Use "

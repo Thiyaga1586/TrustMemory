@@ -5,6 +5,8 @@ import type {
   ErrorEnvelope,
   HealthResponse,
   ModeResult,
+  PublicDemoCatalogResponse,
+  PublicDemoExperimentResponse,
   RunResponse,
 } from "./types";
 
@@ -90,4 +92,6 @@ export const api = {
   runMode3: (payload: unknown) => postJson<ModeResult>("/modes/runbook-verify", payload),
   runTask: (payload: unknown) => postJson<RunResponse>("/tasks/run", payload),
   getTaskRun: (runId: string) => request<RunResponse>(`/tasks/${encodeURIComponent(runId)}`),
+  demoCatalog: () => request<PublicDemoCatalogResponse>("/demo/catalog"),
+  runDemoExperiment: (payload: unknown) => postJson<PublicDemoExperimentResponse>("/demo/experiment", payload),
 };

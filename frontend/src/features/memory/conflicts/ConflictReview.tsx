@@ -51,7 +51,8 @@ export function ConflictReview() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const identity = useRemote((signal) => api.whoami(signal), [api]);
+  const hasKey = Boolean(apiKey);
+  const identity = useRemote((signal) => api.whoami(signal), [api], hasKey);
   const list = useRemote(
     (signal) =>
       api.conflicts(
@@ -66,6 +67,7 @@ export function ConflictReview() {
         signal,
       ),
     [api, filters, offset, listVersion],
+    hasKey,
   );
 
   function apply(next: Filters) {
@@ -74,7 +76,7 @@ export function ConflictReview() {
   }
 
   const visible = list.data?.conflicts.filter(c=>!search.trim()||`${c.description} ${c.conflict_type} ${c.conflict_id}`.toLowerCase().includes(search.trim().toLowerCase())) ?? [];
-  const needsKey = isAuthError(identity.error) || isAuthError(list.error);
+  const needsKey = !hasKey || isAuthError(identity.error) || isAuthError(list.error);
   const filtered = filters.status !== "" || filters.conflictType !== "" || filters.severity !== "" || filters.currentOnly;
 
   return (
@@ -182,6 +184,12 @@ export function ConflictReview() {
             <h3>{filters.status ? `${humanize(filters.status)} conflicts` : "Conflicts"}</h3>
             {list.loading && list.data ? <span className="muted small">Updating…</span> : null}
           </div>
+          {!hasKey ? (
+            <EmptyState>
+              <p>Persisted conflict review requires an evaluator API key in API access settings above.</p>
+              <p><a className="text-link" href="/?page=agents">Run an isolated live Groq experiment without credentials →</a></p>
+            </EmptyState>
+          ) : null}
           {list.loading && !list.data ? <Loading label="Loading conflicts…" /> : null}
           {list.error ? <RemoteError error={list.error} title="Could not load conflicts" onRetry={list.reload} /> : null}
           {list.data && visible.length === 0 ? (

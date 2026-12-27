@@ -11,6 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 
 from backend.app.api.dependencies import authorize_live_run, get_container, mode_service_for
+from backend.app.api.rate_limit import enforce_live_mode_rate_limit
 from backend.app.contracts.modes import (
     Mode1Request,
     Mode2Request,
@@ -30,7 +31,9 @@ router = APIRouter(prefix="/modes", tags=["modes"])
 def verify_lesson(
     request: Mode1Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
-    authorize_live_run(http_request)
+    principal_id = authorize_live_run(http_request)
+    if principal_id:
+        enforce_live_mode_rate_limit(http_request, principal_id)
     return mode_service_for(container, request.provider_route).verify_lesson(request)
 
 
@@ -42,7 +45,9 @@ def verify_lesson(
 def solve_and_verify(
     request: Mode2Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
-    authorize_live_run(http_request, request.agent_id)
+    principal_id = authorize_live_run(http_request, request.agent_id)
+    if principal_id:
+        enforce_live_mode_rate_limit(http_request, principal_id)
     return mode_service_for(container, request.provider_route).solve_and_verify(request)
 
 
@@ -54,7 +59,9 @@ def solve_and_verify(
 def runbook_verify(
     request: Mode3Request, http_request: Request, container: DependencyContainer = Depends(get_container)
 ) -> ModeResult:
-    authorize_live_run(http_request)
+    principal_id = authorize_live_run(http_request)
+    if principal_id:
+        enforce_live_mode_rate_limit(http_request, principal_id)
     return mode_service_for(container, request.provider_route).runbook_verify(request)
 
 
