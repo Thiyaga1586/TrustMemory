@@ -99,10 +99,11 @@ if [[ -f "${CURRENT_TAG_FILE}" ]]; then
 fi
 
 echo "[2/5] Ensuring persistent data directory ownership (UID/GID 10001)..."
-mkdir -p "${DATA_DIR}/memory" "${DATA_DIR}/verification" "${DATA_DIR}/evaluation"
 if [[ "${EUID}" -eq 0 ]]; then
+  mkdir -p "${DATA_DIR}/memory" "${DATA_DIR}/verification" "${DATA_DIR}/evaluation"
   chown -R 10001:10001 "${DATA_DIR}"
 else
+  sudo mkdir -p "${DATA_DIR}/memory" "${DATA_DIR}/verification" "${DATA_DIR}/evaluation"
   sudo chown -R 10001:10001 "${DATA_DIR}"
 fi
 
