@@ -360,6 +360,9 @@ $env:MEMORY_DB_PATH = "data/memory/final_cold_mode2_18021.sqlite3"
 .\.venv\Scripts\python.exe scripts/run_final_cold_groq_mode2.py
 ```
 
+**Demo video:** *Placeholder — add public/unlisted 2–3 minute video URL before final submission.*
+See the timestamped script and recording checklist in [docs/demo/final_judge_demo.md](docs/demo/final_judge_demo.md).
+
 **Summary of reported benchmarks (kept strictly separate):**
 - **8-scenario mechanism suite (`transfer_safety`):** `trustmemory_evidence_bounded` `8/8 (1.000)`,
   `0` harmful, `0` zombies vs. `6/8` current (`1` zombie) and `2/8` unchecked (`3` harmful, `2`

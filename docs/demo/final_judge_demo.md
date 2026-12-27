@@ -1,33 +1,29 @@
-# Final Judge Demonstration Script (2–3 Minutes)
+# Final Judge Demonstration Script (2 minutes 50 seconds)
 
 **Core thesis:** *A lesson being `VERIFIED` does not mean it is universally applicable. It means its claims are supported within a specific evidence boundary.*
 
-## Video Recording Guide (2:30 – 2:55)
+> **Label prominently on screen if using Recorded Replay:**
+> `RECORDED LIVE GROQ EXPERIMENT` — Run ID `20261226T112934Z`, original backend source SHA `73a1c9811a24e89a32a5d485f08876eded6a37e2` (not executed on the later UI merge commit `fd8b055`).
+
+## Timestamped Recording Script (`2:50`)
 
 | Time | Segment | What to Show on Screen | Spoken Script (concise) |
 | --- | --- | --- | --- |
-| `0:00–0:25` | **Problem** | README / architecture diagram | "In multi-agent systems, agents rediscover fixes—or worse, copy verified fixes into contexts where they break. In TrustMemory, agents may propose knowledge, but only independent SQLite evidence makes it `VERIFIED`—and even then, `VERIFIED` isn't universal." |
-| `0:25–0:55` | **1. Learn & Contract (Alpha)** | Run `scripts/evidence_bounded_demo.py` (Part A output) | "Agent Alpha fixes a slow read-heavy lookup with `create_index`. Our real SQLite verifier proves correctness and speedup, Member 2 admits it as `VERIFIED`, and TrustMemory saves a machine-readable `ApplicabilityContract` recording explicit contraindications—like write-heavy overhead." |
-| `0:55–1:30` | **2. Transfer Gate & Probe (Beta)** | Part B & Part C output (or live Mode 2 JSON) | "Now cold Beta arrives. On the exact matching task, Mode 2's Evidence-Bounded Transfer Gate returns `DIRECT_TRANSFER`, records a delivery receipt, and feeds Beta the exact lesson version. On a near-boundary holdout, it refuses to guess: it runs an isolated disposable-SQLite counterfactual probe and binds the result to that exact task fingerprint. On a write-heavy near-miss with the same table and query, it returns `ABSTAIN`—zero unsafe lesson content enters Beta's prompt." |
-| `1:30–2:00` | **3. Lineage-Complete Recovery** | Part D output (`withdrawn_count=2`, closure ratios) | "When Alpha's source evidence breaks, TrustMemory traverses real `DERIVED_FROM` edges, quarantines parent and derived child in Member 2 memory, invalidates agent-held starter-pack deliveries, reports `state_closure`, `holder_closure`, and `decision_closure`, and blocks the derived zombie from retrieval—even under partial sidecar sync failure." |
-| `2:00–2:35` | **4. Honest Evaluation** | Two tables side by side: 8-scenario + 576-task PS12 | "We separate two benchmarks honestly. On our 8-scenario mechanism suite, Evidence-Bounded scores `8/8` with zero harmful transfers and zero zombies, and ablations show what breaks when contracts, probes, or lineage recovery are removed. On the frozen 576-task PS12 population benchmark, TrustMemory cuts harmful retrieval from `69.5%` unchecked to `0–1.5%` with `0/12` false accepts. We don't claim unverified task-success leaps—strict retrieval already filtered near-misses there." |
-| `2:35–2:55` | **Close** | Git repo + live transfer evidence summary | "TrustMemory turns isolated agents into an evidence-bounded collective that knows when to transfer, when to probe safely, when to abstain, and how to recover. Thank you." |
+| `0:00–0:20` | **The Problem** | Home / `/?page=transfer` overview | "Blindly sharing an agent's successful fix is dangerous—an index that speeds up read-heavy queries can hurt write-heavy workloads, and revoking a parent leaves derived memories retrievable. TrustMemory makes collective knowledge evidence-bounded." |
+| `0:20–0:50` | **Alpha Learns** | Recorded replay — Stage 1 (Alpha) & Knowledge Explorer | "This is a **recorded live Groq experiment** starting from zero episodes and zero lessons. Agent Alpha (`openai/gpt-oss-120b`) runs `create_index` on a read-heavy SQLite fixture. Our independent SQLite verifier tests the claims, Member 2 admits it as `VERIFIED`, and TrustMemory saves a machine-readable `ApplicabilityContract`." |
+| `0:50–1:20` | **Cold Beta Learns** | Recorded replay — Stage `Beta applies` | "Now a genuinely cold Agent Beta (`0` private episodes, `openai/gpt-oss-20b` fallback) asks for help through Mode 2. The Evidence-Bounded Transfer Gate returns `DIRECT_TRANSFER`, issues a delivery receipt for exact lesson `lesson_88ec502eaa9843b68be24c0b8f99031e` v1, Beta applies `create_index`, and records `IMPROVED` feedback—`9.88×` measured query speedup on this fixture." |
+| `1:20–1:50` | **Unsafe Transfer Blocked** | Recorded replay — Stage `Wrong workload` | "Same operation, same table, same query—but a `WRITE_HEAVY` workload. The gate detects the explicit contraindication, returns `ABSTAIN`, delivers **zero** shared lesson content to Beta's prompt, and attributes **zero** tool actions to that lesson." |
+| `1:50–2:15` | **Counterfactual Probe & Recovery** | Holdout probe decision + `scripts/evidence_bounded_demo.py` Part D (or Curator recovery panel) | "On a near-boundary holdout, the gate refuses to guess: it runs an isolated SQLite probe (`3.12×` write overhead > `1.50×` budget) and returns `ABSTAIN`, leaving the global contract unchanged. When source evidence is invalidated, BFS traverses real `DERIVED_FROM` edges, quarantines parent and derived child, invalidates deliveries, reports closure ratios, and blocks zombie retrieval." |
+| `2:15–2:40` | **Research & Honest Limits** | Evaluation Center → Population & transfer-safety research | "We report two studies separately. On our 8-scenario mechanism suite, Evidence-Bounded scores `8/8` (`0` harmful, `0` zombies), and ablations show what breaks without contracts (`5/8`), probes (`7/8`), or lineage recovery (`7/8`, `1` zombie). On the frozen 576-task PS12 population benchmark, TrustMemory cuts harmful retrieval dramatically with `0/12` false accepts—while we honestly note no statistically significant task-success advantage over strict current retrieval because strict filters pre-filtered near-misses." |
+| `2:40–2:50` | **Closing** | Public GitHub repository (`main`) + TrustMemory title | "TrustMemory — PS12: Evidence-bounded applicability, counterfactual probing, lineage-complete recovery, and echo-resistant corroboration inside live multi-agent orchestration. Thank you." |
 
-## Quick Live Commands Before Recording
+## Pre-Recording Checklist
 
-```powershell
-# 1. Self-contained 4-part deterministic demo (real SQLite memory + verifier + lineage)
-.\.venv\Scripts\python.exe scripts/evidence_bounded_demo.py
-
-# 2. Fresh zero-episode live Groq Mode 2 run (enter key ONLY in local secure prompt)
-$env:MEMORY_DB_PATH = "data/memory/final_cold_mode2_18021.sqlite3"
-.\.venv\Scripts\python.exe scripts/launch_groq.py --port 18021
-# (in a second terminal)
-.\.venv\Scripts\python.exe scripts/run_final_cold_groq_mode2.py
-```
-
-## Anticipated Judge Q&A
-
-- **Is `create_index` blocked on write-heavy tasks because the LLM can't invent it?** No—the gate guarantees zero rejected *shared lesson* content enters Beta's prompt (`retrieved_count=0`). Independent LLM proposals are still validated by the typed action allowlist and verifier.
-- **Why not quote `13.54x`/`9.06x` as population speedups?** Those are single live-Groq fixture observations, not population-wide averages.
-- **What is the research contribution?** Not graphs, provenance, or rollback individually—the integrated executable combination of applicability contracts, isolated counterfactual probing, lineage-complete recovery, and echo-resistant corroboration inside live Mode 2 orchestration.
+- [ ] **PR #1 merged into `main`** and checkout is on latest `main` (not an older branch).
+- [ ] **Repository switched to Public** on GitHub and verified in an incognito browser window.
+- [ ] **Backend started cleanly:** `/health` returns HTTP `200`, `/api/v1/dependencies` shows live/configured dependencies, `/api/v1/transfer/decisions` loads.
+- [ ] **Frontend started cleanly:** all six areas load with zero console errors; Evaluation Center shows both separate studies.
+- [ ] **Replay pair loaded:** `Workspace → Inspect knowledge transfer → Recorded replay → Experiment artifacts` with **both** `data/evaluation/final-live-groq-evidence-bounded/raw_redacted.json` and `summary.json` (`run_id=20261226T112934Z`).
+- [ ] **Replay verified before hitting record:** Alpha (`gpt-oss-120b`), Beta (`gpt-oss-20b`), `lesson_88ec502eaa9843b68be24c0b8f99031e@v1`, `DIRECT TRANSFER`, `9.88×`, `Wrong workload` withheld, `RECORDED` badge visible.
+- [ ] **Zero secrets visible:** no `.env`, no API keys, no hidden terminal prompts in frame.
+- [ ] **Final video:** `2:00–3:00` duration, uploaded publicly (unlisted/public, accessible without login), and URL added to `README.md`.
