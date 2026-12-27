@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import stat
 import time
 import uuid
 
@@ -14,10 +15,19 @@ def main():
     parser.add_argument("--pace",type=float,default=35)
     parser.add_argument("--output",type=Path,default=Path("data/live-matrix"))
     parser.add_argument("--provider-route", choices=["auto", "local", "groq"], default="auto")
+    parser.add_argument("--token-file", type=Path, help="Private file containing the API bearer token (never logged)")
     parser.add_argument("--resume",action="store_true",help="Reuse completed, failure-free cases from this output directory")
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
-    client=httpx.Client(base_url=args.url,timeout=360,trust_env=False)
+    headers={}
+    if args.token_file is not None:
+        if args.token_file.is_symlink() or not args.token_file.is_file() or stat.S_IMODE(args.token_file.stat().st_mode) not in (0o400, 0o600):
+            parser.error("token file must be regular, private and not a symlink")
+        token=args.token_file.read_text().strip()
+        if not token:
+            parser.error("token file is empty")
+        headers["Authorization"]="Bearer "+token
+    client=httpx.Client(base_url=args.url,headers=headers,timeout=360,trust_env=False)
     fixtures={f["fixture_id"]:f for f in client.get("/api/v1/verification/fixtures").raise_for_status().json()}
     books=client.get("/api/v1/verification/runbooks").raise_for_status().json()
     configs=[
