@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "feedback_id": "feedback_beta_001",
+  "agent_id": "agent_beta",
+  "run_id": "run_beta_001",
+  "lesson_id": "lesson_candidate_001",
+  "lesson_version": 1,
+  "scope": {
+    "database_engine": "POSTGRESQL",
+    "minimum_database_version": "13.0",
+    "maximum_database_version": "17.0",
+    "fault_type": "SLOW_QUERY",
+    "workload_profile": "READ_HEAVY",
+    "query_pattern": "SELECT ... FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50",
+    "table_size_band": "LARGE",
+    "required_conditions": [
+      "query filters on orders.customer_id using query_template_orders_lookup",
+      "table orders is read-heavy with at least 100000 rows"
+    ],
+    "avoid_conditions": [
+      "workload is WRITE_HEAVY",
+      "an index on orders(customer_id) already exists"
+    ]
+  },
+  "outcome": "IMPROVED",
+  "metrics": {
+    "baseline_p95_ms": 820.0,
+    "after_p95_ms": 92.0
+  },
+  "reason": "Simulated executor result showed improved lookup latency after applying the retrieved lesson action.",
+  "created_at": "2026-12-24T10:00:05Z"
+}

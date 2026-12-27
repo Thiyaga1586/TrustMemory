@@ -1,0 +1,10 @@
+{
+  "claim_id": "claim_001",
+  "runbook_claim": "For read-heavy equality lookups on large tables, evaluate a B-tree index on the filter column before other remediations.",
+  "comparison": "SUPPORTED",
+  "rationale": "Candidate claim is consistent with runbook section 3.2 and is narrower than the runbook guidance.",
+  "reference_section": "section-3.2",
+  "evidence_ids": [
+    "runbook_ev_001"
+  ]
+}

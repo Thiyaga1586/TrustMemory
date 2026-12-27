@@ -1,0 +1,110 @@
+[
+  {
+    "action": "create_index",
+    "mode": "mode1",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 1.57
+  },
+  {
+    "action": "create_index",
+    "mode": "mode2",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 3.82
+  },
+  {
+    "action": "create_index",
+    "mode": "mode3",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 1.94
+  },
+  {
+    "action": "analyze_table",
+    "mode": "mode1",
+    "http": 200,
+    "status": "NEEDS_REVIEW",
+    "lifecycle": "NEEDS_REVIEW",
+    "failure": null,
+    "seconds": 2.01
+  },
+  {
+    "action": "analyze_table",
+    "mode": "mode2",
+    "http": 200,
+    "status": "NEEDS_REVIEW",
+    "lifecycle": "QUARANTINED",
+    "failure": null,
+    "seconds": 1.98
+  },
+  {
+    "action": "analyze_table",
+    "mode": "mode3",
+    "http": 200,
+    "status": "NEEDS_REVIEW",
+    "lifecycle": "NEEDS_REVIEW",
+    "failure": null,
+    "seconds": 1.32
+  },
+  {
+    "action": "retry_with_backoff",
+    "mode": "mode1",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 1.47
+  },
+  {
+    "action": "retry_with_backoff",
+    "mode": "mode2",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 3.36
+  },
+  {
+    "action": "retry_with_backoff",
+    "mode": "mode3",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 2.66
+  },
+  {
+    "action": "cache_read_query",
+    "mode": "mode1",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 1.47
+  },
+  {
+    "action": "cache_read_query",
+    "mode": "mode2",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 4.03
+  },
+  {
+    "action": "cache_read_query",
+    "mode": "mode3",
+    "http": 200,
+    "status": "COMPLETED",
+    "lifecycle": "VERIFIED",
+    "failure": null,
+    "seconds": 1.32
+  }
+]

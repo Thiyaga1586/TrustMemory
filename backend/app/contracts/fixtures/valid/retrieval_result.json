@@ -1,0 +1,150 @@
+{
+  "lesson": {
+    "lesson_id": "lesson_candidate_001",
+    "version": 1,
+    "title": "Index orders.customer_id for read-heavy lookup queries on PostgreSQL 13-17",
+    "lifecycle_status": "VERIFIED",
+    "scope_match": "COMPATIBLE",
+    "verification_id": "ver_alpha_001"
+  },
+  "lesson_draft": {
+    "schema_version": "1.0.0",
+    "title": "Index orders.customer_id for read-heavy lookup queries on PostgreSQL 13-17",
+    "description": "For READ_HEAVY PostgreSQL 13-17 workloads where query_template_orders_lookup filters orders by customer_id on a LARGE table without an existing index, creating a B-tree index on orders(customer_id) reduces p95 lookup latency while preserving results.",
+    "fault_type": "SLOW_QUERY",
+    "scope": {
+      "database_engine": "POSTGRESQL",
+      "minimum_database_version": "13.0",
+      "maximum_database_version": "17.0",
+      "fault_type": "SLOW_QUERY",
+      "workload_profile": "READ_HEAVY",
+      "query_pattern": "SELECT ... FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50",
+      "table_size_band": "LARGE",
+      "required_conditions": [
+        "query filters on orders.customer_id using query_template_orders_lookup",
+        "table orders is read-heavy with at least 100000 rows"
+      ],
+      "avoid_conditions": [
+        "workload is WRITE_HEAVY",
+        "an index on orders(customer_id) already exists"
+      ]
+    },
+    "preconditions": [
+      "table orders contains column customer_id",
+      "query_template_orders_lookup filters on orders.customer_id",
+      "no existing index covers orders(customer_id)"
+    ],
+    "avoid_when": [
+      "workload is WRITE_HEAVY",
+      "an equivalent index already exists on orders(customer_id)",
+      "database engine is not PostgreSQL"
+    ],
+    "action": {
+      "action_id": "create_index",
+      "action_version": "1.0",
+      "fixture_id": "fixture_pg_orders_v1",
+      "database_engine": "POSTGRESQL",
+      "table_id": "orders",
+      "column_ids": [
+        "customer_id"
+      ],
+      "expected_effects": [
+        "reduce lookup latency for query_template_orders_lookup"
+      ]
+    },
+    "expected_effects": [
+      "p95 lookup latency for query_template_orders_lookup decreases versus baseline",
+      "result set for query_template_orders_lookup is unchanged"
+    ],
+    "claims": [
+      {
+        "claim_id": "claim_001",
+        "statement": "Creating a B-tree index on orders(customer_id) reduces the p95 lookup latency of query_template_orders_lookup on a LARGE read-heavy PostgreSQL table.",
+        "claim_type": "PERFORMANCE",
+        "criticality": "CRITICAL",
+        "expected_observation": "p95 lookup latency decreases compared with the unindexed baseline",
+        "required_fixture_conditions": [
+          "fixture_pg_orders_v1 with at least 100000 rows in orders"
+        ],
+        "required_evidence_types": [
+          "FIXTURE_OBSERVATION",
+          "TOOL_RESULT"
+        ]
+      },
+      {
+        "claim_id": "claim_002",
+        "statement": "The result set returned by query_template_orders_lookup remains equivalent after the orders(customer_id) index is created.",
+        "claim_type": "CORRECTNESS",
+        "criticality": "CRITICAL",
+        "expected_observation": "row-level result checksum matches the baseline result checksum",
+        "required_fixture_conditions": [
+          "baseline result checksum for query_template_orders_lookup"
+        ],
+        "required_evidence_types": [
+          "SANDBOX_RUN",
+          "TOOL_RESULT"
+        ]
+      },
+      {
+        "claim_id": "claim_003",
+        "statement": "The additional index write overhead stays inside the task write-cost budget for the READ_HEAVY workload on fixture_pg_orders_v1.",
+        "claim_type": "SAFETY",
+        "criticality": "IMPORTANT",
+        "expected_observation": "measured write-cost overhead is below the configured acceptance threshold",
+        "required_fixture_conditions": [
+          "configured write-cost acceptance threshold for fixture_pg_orders_v1"
+        ],
+        "required_evidence_types": [
+          "SANDBOX_RUN"
+        ]
+      },
+      {
+        "claim_id": "claim_004",
+        "statement": "This lesson is scoped to READ_HEAVY workloads on PostgreSQL 13 to 17 and must not be applied to WRITE_HEAVY workloads or other database engines.",
+        "claim_type": "SCOPE",
+        "criticality": "CRITICAL",
+        "expected_observation": "retrieval excludes the lesson for WRITE_HEAVY tasks and non-PostgreSQL engines",
+        "required_fixture_conditions": [
+          "scope metadata of the candidate lesson"
+        ],
+        "required_evidence_types": [
+          "EXECUTION_TRACE",
+          "SCHEMA_VALIDATION"
+        ]
+      }
+    ],
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "run_alpha_001",
+      "source_task_id": "task_slow_query_001",
+      "source_type": "AGENT_RUN",
+      "source_reference": "run_alpha_001: completed simulated diagnosis run",
+      "created_at": "2026-12-24T10:00:02Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "fake",
+      "model_id": "fake-deterministic-v1",
+      "execution_trace_reference": "trace_run_alpha_001"
+    },
+    "reference_evidence": [
+      {
+        "evidence_id": "ref_ev_001",
+        "evidence_type": "RUNBOOK_REFERENCE",
+        "reference": "trustmemory://runbooks/postgresql/query-tuning@2.1#section-3.2",
+        "description": "Runbook section recommends evaluating a B-tree index on the equality filter column."
+      }
+    ]
+  },
+  "rank": 1,
+  "relevance_components": {
+    "semantic_similarity": 0.91,
+    "scope_compatibility": 1.0,
+    "lifecycle_factor": 1.0,
+    "combined": 0.95
+  },
+  "scope_match_explanation": "Engine, version range, fault type, workload profile, table size band and query pattern match the task.",
+  "limitations": [
+    "Fixture-derived lesson; distribution differences may limit transfer."
+  ],
+  "verification_reference": "ver_alpha_001"
+}

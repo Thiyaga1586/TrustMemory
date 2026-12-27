@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0.0",
+  "verification_id": "ver_alpha_001",
+  "lesson_id": "lesson_candidate_001",
+  "lesson_version": 1,
+  "verifier_version": "fake-verifier-1.0.0",
+  "policy_version": "verification-policy-2026.1",
+  "fixture_runs": [
+    {
+      "fixture_run_id": "fixture_run_001",
+      "fixture_id": "fixture_pg_orders_v1",
+      "status": "COMPLETED",
+      "simulated": true,
+      "started_at": "2026-12-24T10:00:30Z",
+      "completed_at": "2026-12-24T10:00:35Z",
+      "notes": "FAKE verifier fixture run; no real sandbox was executed."
+    }
+  ],
+  "claim_assessments": [
+    {
+      "assessment_id": "assess_001",
+      "claim_id": "claim_001",
+      "verdict": "SUPPORTED",
+      "rationale": "Simulated fixture run measured p95 latency decreasing from 820 ms to 95 ms (FAKE).",
+      "evidence_ids": [
+        "ev_fixture_001"
+      ],
+      "limitations": [
+        "Simulated fixture evidence only; not independent sandbox verification."
+      ]
+    },
+    {
+      "assessment_id": "assess_002",
+      "claim_id": "claim_002",
+      "verdict": "SUPPORTED",
+      "rationale": "Simulated fixture run reported an unchanged result checksum (FAKE).",
+      "evidence_ids": [
+        "ev_fixture_002"
+      ],
+      "limitations": [
+        "Simulated fixture evidence only."
+      ]
+    },
+    {
+      "assessment_id": "assess_003",
+      "claim_id": "claim_003",
+      "verdict": "SUPPORTED",
+      "rationale": "Simulated fixture run reported write-cost ratio 0.04, below the acceptance threshold (FAKE).",
+      "evidence_ids": [
+        "ev_fixture_003"
+      ],
+      "limitations": [
+        "Simulated fixture evidence only."
+      ]
+    },
+    {
+      "assessment_id": "assess_004",
+      "claim_id": "claim_004",
+      "verdict": "SUPPORTED",
+      "rationale": "Scope metadata restricts the lesson to READ_HEAVY PostgreSQL 13-17 (FAKE check).",
+      "evidence_ids": [
+        "ev_fixture_004"
+      ],
+      "limitations": [
+        "Scope check is simulated."
+      ]
+    }
+  ],
+  "recommendation": {
+    "recommended_status": "VERIFIED",
+    "rationale": "Simulated verifier: all four atomic claims were supported on the compatible fixture.",
+    "limitations": [
+      "FAKE verifier output; not independent evidence."
+    ]
+  },
+  "limitations": [
+    "FAKE verifier: this report is simulated test evidence and is not independent verification."
+  ],
+  "verifier_mode": "FAKE",
+  "is_simulated": true,
+  "created_at": "2026-12-24T10:00:05Z"
+}

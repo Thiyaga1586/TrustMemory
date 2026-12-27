@@ -1,0 +1,27 @@
+{
+  "diagnosis": "Sequential scan on orders because customer_id is not indexed.",
+  "proposed_action": {
+    "action_id": "create_index",
+    "action_version": "1.0",
+    "fixture_id": "fixture_pg_orders_v1",
+    "database_engine": "POSTGRESQL",
+    "table_id": "orders",
+    "column_ids": [
+      "customer_id"
+    ],
+    "expected_effects": [
+      "reduce lookup latency for query_template_orders_lookup"
+    ]
+  },
+  "observed_result": "Simulated executor reported p95 latency reduced from 820 ms to 95 ms.",
+  "successful_steps": [
+    "Validated typed action schema",
+    "Executed create_index once"
+  ],
+  "failed_attempts": [],
+  "agent_reported_outcome": "SUCCESS",
+  "environment_notes": [
+    "PostgreSQL 15.4",
+    "READ_HEAVY"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "action_id": "analyze_table",
+  "action_version": "1.0",
+  "fixture_id": "fixture_pg_orders_v1",
+  "database_engine": "POSTGRESQL",
+  "table_id": "orders"
+}

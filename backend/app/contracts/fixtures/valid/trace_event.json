@@ -1,0 +1,16 @@
+{
+  "event_id": "evt_alpha_001",
+  "run_id": "run_alpha_001",
+  "agent_id": "agent_alpha",
+  "task_id": "task_slow_query_001",
+  "stage": "MODEL_REASONING",
+  "event_type": "MODEL_RESPONSE_RECEIVED",
+  "timestamp": "2026-12-24T10:00:02Z",
+  "payload": {
+    "provider_mode": "FAKE",
+    "schema": "AgentReasoningResponse",
+    "request_id": "prov_req_alpha_001"
+  },
+  "sequence_number": 1,
+  "correlation_id": "corr_demo_001"
+}

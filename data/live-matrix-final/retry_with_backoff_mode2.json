@@ -1,0 +1,1123 @@
+{
+  "schema_version": "1.0.0",
+  "mode": "MODE_2_SOLVE_AND_VERIFY",
+  "request_id": "req_5894656c0e9b47c6930a",
+  "correlation_id": "corr_c522a53db4bf48149e6b",
+  "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+  "agent_id": "agent_alpha",
+  "run_id": "run_91e0288062b349e88831",
+  "idempotency_key": "idem_7d580510075f4f1f312f0d62328c2f563d22a33a17dbb8016904fa343f5073a0",
+  "status": "COMPLETED",
+  "input_format": "AGENT_RUN",
+  "input_excerpt": "Evaluate retry_with_backoff for the registered LOCK_CONTENTION fixture. Use only its registered orders/customer_id targets.",
+  "extracted_lesson": {
+    "schema_version": "1.0.0",
+    "title": "retry_with_backoff for LOCK_CONTENTION on SQLITE (MIXED)",
+    "description": "For MIXED SQLITE 3.55.0 workloads on fixture fixture_sqlite_lock_v1, executing retry_with_backoff for LOCK_CONTENTION on query_template_orders_lookup is proposed as a conditional lesson. The run's executor reported COMPLETED (simulated=False); all claims still require independent verification before reuse.",
+    "fault_type": "LOCK_CONTENTION",
+    "scope": {
+      "database_engine": "SQLITE",
+      "minimum_database_version": null,
+      "maximum_database_version": null,
+      "fault_type": "LOCK_CONTENTION",
+      "workload_profile": "MIXED",
+      "query_pattern": "fixture query template query_template_orders_lookup",
+      "table_size_band": "SMALL",
+      "required_conditions": [
+        "fixture fixture_sqlite_lock_v1 is available",
+        "query template is query_template_orders_lookup",
+        "workload profile is MIXED"
+      ],
+      "avoid_conditions": [
+        "workload is not MIXED",
+        "database engine is not SQLITE",
+        "fixture is not fixture_sqlite_lock_v1"
+      ]
+    },
+    "preconditions": [
+      "fixture fixture_sqlite_lock_v1 is available",
+      "database version is 3.55.0",
+      "workload profile is MIXED"
+    ],
+    "avoid_when": [
+      "database engine is not SQLITE",
+      "workload is not MIXED",
+      "fixture is not fixture_sqlite_lock_v1"
+    ],
+    "action": {
+      "action_id": "retry_with_backoff",
+      "action_version": "1.0",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "database_engine": "SQLITE",
+      "max_attempts": 5,
+      "initial_delay_ms": 20,
+      "maximum_delay_ms": 100,
+      "deadline_ms": 1000
+    },
+    "expected_effects": [
+      "improve LOCK_CONTENTION for query_template_orders_lookup on fixture fixture_sqlite_lock_v1"
+    ],
+    "claims": [
+      {
+        "claim_id": "claim_001",
+        "statement": "Executing retry_with_backoff on fixture fixture_sqlite_lock_v1 addresses LOCK_CONTENTION for query template query_template_orders_lookup.",
+        "claim_type": "PERFORMANCE",
+        "criticality": "CRITICAL",
+        "expected_observation": "measured latency or cost metric improves over the baseline",
+        "required_fixture_conditions": [
+          "fixture fixture_sqlite_lock_v1 at database version 3.55.0"
+        ],
+        "required_evidence_types": [
+          "TOOL_RESULT",
+          "SANDBOX_RUN"
+        ]
+      },
+      {
+        "claim_id": "claim_002",
+        "statement": "The result set of query_template_orders_lookup remains unchanged after executing retry_with_backoff on fixture fixture_sqlite_lock_v1.",
+        "claim_type": "CORRECTNESS",
+        "criticality": "CRITICAL",
+        "expected_observation": "result checksum matches the unexecuted baseline",
+        "required_fixture_conditions": [
+          "baseline result checksum for query_template_orders_lookup"
+        ],
+        "required_evidence_types": [
+          "TOOL_RESULT",
+          "SANDBOX_RUN"
+        ]
+      },
+      {
+        "claim_id": "claim_003",
+        "statement": "This lesson applies only to MIXED workloads on SQLITE fixture fixture_sqlite_lock_v1 and must not be generalized.",
+        "claim_type": "SCOPE",
+        "criticality": "CRITICAL",
+        "expected_observation": "retrieval excludes incompatible engines, workloads and fixtures",
+        "required_fixture_conditions": [
+          "scope metadata for fixture fixture_sqlite_lock_v1"
+        ],
+        "required_evidence_types": [
+          "SCHEMA_VALIDATION",
+          "EXECUTION_TRACE"
+        ]
+      }
+    ],
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "run_91e0288062b349e88831",
+      "source_task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "source_type": "AGENT_RUN",
+      "source_reference": "run_91e0288062b349e88831: executed retry_with_backoff with simulated=False; agent reported SUCCESS",
+      "created_at": "2026-12-25T17:33:26.794853Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "execution_trace_reference": "trace_run_91e0288062b349e88831"
+    },
+    "reference_evidence": []
+  },
+  "experience": {
+    "schema_version": "1.0.0",
+    "experience_id": "exp_run_91e0288062b349e88831",
+    "agent_id": "agent_alpha",
+    "run_id": "run_91e0288062b349e88831",
+    "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+    "summary": "Alpha run run_91e0288062b349e88831: Proposed and executed retry_with_backoff through the approved executor (all_completed=True); agent reports SUCCESS based on actual tool results. Agent-reported outcome is not independent verification.",
+    "observations": [
+      "Executor result 1 [COMPLETED, simulated=False]: SQLite fixture fixture_sqlite_lock_v1: correctness=True, benefit=True",
+      "SQLite fixture fixture_sqlite_lock_v1: correctness=True, benefit=True",
+      "Agent-reported outcome (not independent verification): SUCCESS"
+    ],
+    "failed_attempts": [],
+    "successful_steps": [
+      "Executed retry_with_backoff through the approved executor (simulated=False)"
+    ],
+    "environment_scope": {
+      "database_engine": "SQLITE",
+      "database_version": "3.55.0",
+      "workload_profile": "MIXED",
+      "fixture_id": "fixture_sqlite_lock_v1",
+      "query_template_id": "query_template_orders_lookup",
+      "table_ids": [
+        "orders"
+      ],
+      "row_count_band": "SMALL",
+      "constraints": []
+    },
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "run_91e0288062b349e88831",
+      "source_task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "source_type": "AGENT_RUN",
+      "source_reference": "run_91e0288062b349e88831: Proposed and executed retry_with_backoff through the approved executor (all_completed=True); agent reports SUCCESS based on actual tool results. Agent-reported outcome is not independent verification.",
+      "created_at": "2026-12-25T17:33:26.794853Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "execution_trace_reference": "trace_run_91e0288062b349e88831"
+    },
+    "visibility": "PRIVATE",
+    "created_at": "2026-12-25T17:33:26.794853Z"
+  },
+  "candidate": {
+    "schema_version": "1.0.0",
+    "lesson_id": "lesson_2b175318270f4abe93b80956cf69d56c",
+    "version": 1,
+    "lifecycle_status": "VERIFIED",
+    "draft": {
+      "schema_version": "1.0.0",
+      "title": "retry_with_backoff for LOCK_CONTENTION on SQLITE (MIXED)",
+      "description": "For MIXED SQLITE 3.55.0 workloads on fixture fixture_sqlite_lock_v1, executing retry_with_backoff for LOCK_CONTENTION on query_template_orders_lookup is proposed as a conditional lesson. The run's executor reported COMPLETED (simulated=False); all claims still require independent verification before reuse.",
+      "fault_type": "LOCK_CONTENTION",
+      "scope": {
+        "database_engine": "SQLITE",
+        "minimum_database_version": null,
+        "maximum_database_version": null,
+        "fault_type": "LOCK_CONTENTION",
+        "workload_profile": "MIXED",
+        "query_pattern": "fixture query template query_template_orders_lookup",
+        "table_size_band": "SMALL",
+        "required_conditions": [
+          "fixture fixture_sqlite_lock_v1 is available",
+          "query template is query_template_orders_lookup",
+          "workload profile is MIXED"
+        ],
+        "avoid_conditions": [
+          "workload is not MIXED",
+          "database engine is not SQLITE",
+          "fixture is not fixture_sqlite_lock_v1"
+        ]
+      },
+      "preconditions": [
+        "fixture fixture_sqlite_lock_v1 is available",
+        "database version is 3.55.0",
+        "workload profile is MIXED"
+      ],
+      "avoid_when": [
+        "database engine is not SQLITE",
+        "workload is not MIXED",
+        "fixture is not fixture_sqlite_lock_v1"
+      ],
+      "action": {
+        "action_id": "retry_with_backoff",
+        "action_version": "1.0",
+        "fixture_id": "fixture_sqlite_lock_v1",
+        "database_engine": "SQLITE",
+        "max_attempts": 5,
+        "initial_delay_ms": 20,
+        "maximum_delay_ms": 100,
+        "deadline_ms": 1000
+      },
+      "expected_effects": [
+        "improve LOCK_CONTENTION for query_template_orders_lookup on fixture fixture_sqlite_lock_v1"
+      ],
+      "claims": [
+        {
+          "claim_id": "claim_001",
+          "statement": "Executing retry_with_backoff on fixture fixture_sqlite_lock_v1 addresses LOCK_CONTENTION for query template query_template_orders_lookup.",
+          "claim_type": "PERFORMANCE",
+          "criticality": "CRITICAL",
+          "expected_observation": "measured latency or cost metric improves over the baseline",
+          "required_fixture_conditions": [
+            "fixture fixture_sqlite_lock_v1 at database version 3.55.0"
+          ],
+          "required_evidence_types": [
+            "TOOL_RESULT",
+            "SANDBOX_RUN"
+          ]
+        },
+        {
+          "claim_id": "claim_002",
+          "statement": "The result set of query_template_orders_lookup remains unchanged after executing retry_with_backoff on fixture fixture_sqlite_lock_v1.",
+          "claim_type": "CORRECTNESS",
+          "criticality": "CRITICAL",
+          "expected_observation": "result checksum matches the unexecuted baseline",
+          "required_fixture_conditions": [
+            "baseline result checksum for query_template_orders_lookup"
+          ],
+          "required_evidence_types": [
+            "TOOL_RESULT",
+            "SANDBOX_RUN"
+          ]
+        },
+        {
+          "claim_id": "claim_003",
+          "statement": "This lesson applies only to MIXED workloads on SQLITE fixture fixture_sqlite_lock_v1 and must not be generalized.",
+          "claim_type": "SCOPE",
+          "criticality": "CRITICAL",
+          "expected_observation": "retrieval excludes incompatible engines, workloads and fixtures",
+          "required_fixture_conditions": [
+            "scope metadata for fixture fixture_sqlite_lock_v1"
+          ],
+          "required_evidence_types": [
+            "SCHEMA_VALIDATION",
+            "EXECUTION_TRACE"
+          ]
+        }
+      ],
+      "provenance": {
+        "schema_version": "1.0.0",
+        "source_agent_id": "agent_alpha",
+        "source_run_id": "run_91e0288062b349e88831",
+        "source_task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "source_type": "AGENT_RUN",
+        "source_reference": "run_91e0288062b349e88831: executed retry_with_backoff with simulated=False; agent reported SUCCESS",
+        "created_at": "2026-12-25T17:33:26.794853Z",
+        "prompt_version": "alpha-v1.0.0",
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "execution_trace_reference": "trace_run_91e0288062b349e88831"
+      },
+      "reference_evidence": []
+    },
+    "created_at": "2026-12-25T17:33:26.809462Z",
+    "updated_at": "2026-12-25T17:33:26.891123Z",
+    "verification_id": "verification_027922c956124f3a865771f75722362f",
+    "verification_policy_version": "verification-policy-2026.1",
+    "idempotency_key": "cand_6fa1070a7cc9e5e8ad8d1d38647f802b178884d4aee94262f6764240b626fb18",
+    "authority": "MEMBER_2_MEMORY_SERVICE"
+  },
+  "verification_report": {
+    "schema_version": "1.0.0",
+    "verification_id": "verification_027922c956124f3a865771f75722362f",
+    "lesson_id": "lesson_2b175318270f4abe93b80956cf69d56c",
+    "lesson_version": 1,
+    "verifier_version": "sqlite-verifier-1.0.0",
+    "policy_version": "verification-policy-2026.1",
+    "fixture_runs": [
+      {
+        "fixture_run_id": "fixture_run_c9e3e428a65a45e897ec70f3930bb215",
+        "fixture_id": "fixture_sqlite_lock_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "started_at": "2026-12-25T17:33:26.815249Z",
+        "completed_at": "2026-12-25T17:33:26.851028Z",
+        "notes": "Independent baseline/candidate experiment. Fixture checksum: 153721faf5e9337d7d101ec36ba21e9b4da709106587788389489b9faff3f69f"
+      },
+      {
+        "fixture_run_id": "fixture_run_b6348d18d01e4c2598c3c1182f7d9f35",
+        "fixture_id": "fixture_sqlite_lock_holdout_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "started_at": "2026-12-25T17:33:26.851105Z",
+        "completed_at": "2026-12-25T17:33:26.882522Z",
+        "notes": "Independent baseline/candidate experiment. Fixture checksum: 5884c3ad651623a4864d5cef70454c7f42b28741a1bb9c36652815a47979ba9c"
+      }
+    ],
+    "claim_assessments": [
+      {
+        "assessment_id": "assessment_9d89fe7a993a46ce8df5968c25cb5661",
+        "claim_id": "claim_001",
+        "verdict": "SUPPORTED",
+        "rationale": "Measured predicate improved passed on target and holdout fixture copies.",
+        "evidence_ids": [
+          "evidence_5084ea71fbf84958b8baa20c2132db79",
+          "evidence_599ed3d1e9104c329a16f3cdd4a5db64",
+          "evidence_c3c725d938fc41edaf7571d3a8032297",
+          "evidence_260271ff39fe47c291932c1d0a113c8f"
+        ],
+        "limitations": []
+      },
+      {
+        "assessment_id": "assessment_ee9af26086984e45b7a3bd57c74cf887",
+        "claim_id": "claim_002",
+        "verdict": "SUPPORTED",
+        "rationale": "Measured predicate correct passed on target and holdout fixture copies.",
+        "evidence_ids": [
+          "evidence_7e001a9fff03473b8434e09671f83d2b",
+          "evidence_8d2010654f6143499881c88a80198989",
+          "evidence_67a5025ea9354e38864fa8b14d67f94c",
+          "evidence_fbcf5fa930c4404db3e0d5ea6caf42bd"
+        ],
+        "limitations": []
+      },
+      {
+        "assessment_id": "assessment_a67acc0606394eaa9958b5966fba1cb1",
+        "claim_id": "claim_003",
+        "verdict": "SUPPORTED",
+        "rationale": "Canonical scope filter evaluated compatible and incompatible structured contexts.",
+        "evidence_ids": [
+          "evidence_89ab1a3cbb32434cbdb7ad94ba969020",
+          "evidence_4b0863f0b5054150b41cf2d423e19867"
+        ],
+        "limitations": []
+      }
+    ],
+    "recommendation": {
+      "recommended_status": "VERIFIED",
+      "rationale": "Required claims passed the registered target and independent holdout fixtures.",
+      "limitations": [
+        "Collective memory owns the final lifecycle transition."
+      ]
+    },
+    "limitations": [
+      "Controlled SQLite fixture experiments; timings depend on host conditions."
+    ],
+    "verifier_mode": "LIVE",
+    "is_simulated": false,
+    "created_at": "2026-12-25T17:33:26.883096Z"
+  },
+  "verification_requested": true,
+  "verification_applied": true,
+  "lifecycle_status": "VERIFIED",
+  "claims": [
+    {
+      "claim_id": "claim_001",
+      "statement": "Executing retry_with_backoff on fixture fixture_sqlite_lock_v1 addresses LOCK_CONTENTION for query template query_template_orders_lookup.",
+      "claim_type": "PERFORMANCE",
+      "criticality": "CRITICAL",
+      "verdict": "SUPPORTED",
+      "rationale": "Measured predicate improved passed on target and holdout fixture copies.",
+      "evidence_ids": [
+        "evidence_5084ea71fbf84958b8baa20c2132db79",
+        "evidence_599ed3d1e9104c329a16f3cdd4a5db64",
+        "evidence_c3c725d938fc41edaf7571d3a8032297",
+        "evidence_260271ff39fe47c291932c1d0a113c8f"
+      ],
+      "limitations": []
+    },
+    {
+      "claim_id": "claim_002",
+      "statement": "The result set of query_template_orders_lookup remains unchanged after executing retry_with_backoff on fixture fixture_sqlite_lock_v1.",
+      "claim_type": "CORRECTNESS",
+      "criticality": "CRITICAL",
+      "verdict": "SUPPORTED",
+      "rationale": "Measured predicate correct passed on target and holdout fixture copies.",
+      "evidence_ids": [
+        "evidence_7e001a9fff03473b8434e09671f83d2b",
+        "evidence_8d2010654f6143499881c88a80198989",
+        "evidence_67a5025ea9354e38864fa8b14d67f94c",
+        "evidence_fbcf5fa930c4404db3e0d5ea6caf42bd"
+      ],
+      "limitations": []
+    },
+    {
+      "claim_id": "claim_003",
+      "statement": "This lesson applies only to MIXED workloads on SQLITE fixture fixture_sqlite_lock_v1 and must not be generalized.",
+      "claim_type": "SCOPE",
+      "criticality": "CRITICAL",
+      "verdict": "SUPPORTED",
+      "rationale": "Canonical scope filter evaluated compatible and incompatible structured contexts.",
+      "evidence_ids": [
+        "evidence_89ab1a3cbb32434cbdb7ad94ba969020",
+        "evidence_4b0863f0b5054150b41cf2d423e19867"
+      ],
+      "limitations": []
+    }
+  ],
+  "limitations": [
+    "Applied compatible lesson lesson_d02a29d19cb947ad9c47b1e49c2131c9 v1 from starter pack.",
+    "Controlled SQLite fixture experiments; timings depend on host conditions."
+  ],
+  "runbook": null,
+  "runbook_comparisons": [],
+  "gamma_review": null,
+  "agent_run": {
+    "schema_version": "1.0.0",
+    "run_id": "run_91e0288062b349e88831",
+    "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+    "agent_id": "agent_alpha",
+    "status": "COMPLETED",
+    "mode": "MODE_2_SOLVE_AND_VERIFY",
+    "stage": "COMPLETED",
+    "prompt_version": "alpha-v1.0.0",
+    "idempotency_key": "run_c69213fc99ea54c8e60a26ef3fd807d896a6beb61865e89e0c0fa2afa33167bf",
+    "memory_used": {
+      "status": "APPLIED",
+      "retrieved_count": 3,
+      "applied_lesson_id": "lesson_d02a29d19cb947ad9c47b1e49c2131c9",
+      "applied_lesson_version": 1,
+      "starter_pack_id": "starter_pack_agent_alpha_6871d2ae7496f25b",
+      "memory_mode": "LIVE",
+      "is_simulated": false
+    },
+    "retrieved_lesson_refs": [
+      {
+        "lesson_id": "lesson_d02a29d19cb947ad9c47b1e49c2131c9",
+        "version": 1,
+        "title": "retry_with_backoff for LOCK_CONTENTION on SQLITE (MIXED)",
+        "lifecycle_status": "VERIFIED",
+        "scope_match": "COMPATIBLE",
+        "verification_id": "verification_843a137909fd4a88a9c73b0fff73a2d1"
+      },
+      {
+        "lesson_id": "lesson_1bd2720aa56043808bb59a6d1679cb31",
+        "version": 1,
+        "title": "retry_with_backoff under registered conditions",
+        "lifecycle_status": "VERIFIED",
+        "scope_match": "COMPATIBLE",
+        "verification_id": "verification_b948019a23fd472c87b32073b71ae74d"
+      },
+      {
+        "lesson_id": "lesson_128e5a127ca94a11b037658d6ad4b487",
+        "version": 1,
+        "title": "retry_with_backoff under registered conditions",
+        "lifecycle_status": "VERIFIED",
+        "scope_match": "COMPATIBLE",
+        "verification_id": "verification_0d05a2be41c142cfaf6160c48a566d21"
+      }
+    ],
+    "action_requests": [
+      {
+        "action_id": "retry_with_backoff",
+        "action_version": "1.0",
+        "fixture_id": "fixture_sqlite_lock_v1",
+        "database_engine": "SQLITE",
+        "max_attempts": 5,
+        "initial_delay_ms": 20,
+        "maximum_delay_ms": 100,
+        "deadline_ms": 1000
+      }
+    ],
+    "tool_results": [
+      {
+        "result_id": "result_0cf5af24be1d4c429200f0d3a78d9c22",
+        "action_id": "retry_with_backoff",
+        "run_id": "run_91e0288062b349e88831",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "fixture_id": "fixture_sqlite_lock_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "verifier_mode": "LIVE",
+        "executor_version": "sqlite-sandbox-1.0",
+        "summary": "SQLite fixture fixture_sqlite_lock_v1: correctness=True, benefit=True",
+        "observations": [
+          "SQLite fixture fixture_sqlite_lock_v1: correctness=True, benefit=True"
+        ],
+        "metrics": {
+          "correct": 1.0,
+          "improved": 1.0,
+          "action_success": 1.0,
+          "baseline_ms": 0.013375,
+          "candidate_ms": 0.036416,
+          "speedup": 0.367283611599297,
+          "attempts": 2.0,
+          "retry_elapsed_ms": 22.75583299342543,
+          "baseline_operation_success": 0.0,
+          "plan_changed": 0.0
+        },
+        "started_at": "2026-12-25T17:33:25.250621Z",
+        "completed_at": "2026-12-25T17:33:25.284406Z",
+        "error_code": null,
+        "error_message": null,
+        "idempotency_key": "run_c69213fc99ea54c8e60a26ef3fd807d896a6beb61865e89e0c0fa2afa33167bf:a1"
+      }
+    ],
+    "trace_events": [
+      {
+        "event_id": "evt_run_91e0288062b349e88831_001",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "RECEIVED",
+        "event_type": "RUN_RECEIVED",
+        "timestamp": "2026-12-25T17:33:23.582558Z",
+        "payload": {
+          "mode": "MODE_2_SOLVE_AND_VERIFY",
+          "agent_role": "DATABASE_DIAGNOSTICS"
+        },
+        "sequence_number": 1,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_002",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "CONTEXT_VALIDATION",
+        "event_type": "CONTEXT_VALIDATED",
+        "timestamp": "2026-12-25T17:33:23.582593Z",
+        "payload": {
+          "fault_type": "LOCK_CONTENTION",
+          "database_engine": "SQLITE",
+          "fixture_id": "fixture_sqlite_lock_v1"
+        },
+        "sequence_number": 2,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_003",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "MEMORY_RETRIEVAL",
+        "event_type": "STARTER_PACK_LOADED",
+        "timestamp": "2026-12-25T17:33:23.582614Z",
+        "payload": {
+          "pack_id": "starter_pack_agent_alpha_6871d2ae7496f25b",
+          "lesson_count": 3,
+          "memory_mode": "LIVE"
+        },
+        "sequence_number": 3,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_004",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "PROMPT_BUILD",
+        "event_type": "AGENT_PROMPT_BUILT",
+        "timestamp": "2026-12-25T17:33:23.582688Z",
+        "payload": {
+          "prompt_version": "alpha-v1.0.0",
+          "purpose": "AGENT_REASONING"
+        },
+        "sequence_number": 4,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_005",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "MODEL_REASONING",
+        "event_type": "MODEL_REQUESTED",
+        "timestamp": "2026-12-25T17:33:23.582990Z",
+        "payload": {
+          "request_id": "run_91e0288062b349e88831_p1_AgentReasoningResponse",
+          "purpose": "AGENT_REASONING",
+          "expected_schema": "AgentReasoningResponse",
+          "repair_attempt": 0
+        },
+        "sequence_number": 5,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_006",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "MODEL_REASONING",
+        "event_type": "MODEL_RESPONSE_RECEIVED",
+        "timestamp": "2026-12-25T17:33:25.250305Z",
+        "payload": {
+          "request_id": "run_91e0288062b349e88831_p1_AgentReasoningResponse",
+          "provider_mode": "LIVE",
+          "provider": "groq",
+          "model_id": "openai/gpt-oss-120b",
+          "has_output": true
+        },
+        "sequence_number": 6,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_007",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "ACTION_VALIDATION",
+        "event_type": "ACTION_PROPOSED",
+        "timestamp": "2026-12-25T17:33:25.250448Z",
+        "payload": {
+          "action_id": "retry_with_backoff",
+          "step": 1
+        },
+        "sequence_number": 7,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_008",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "ACTION_VALIDATION",
+        "event_type": "ACTION_VALIDATED",
+        "timestamp": "2026-12-25T17:33:25.250542Z",
+        "payload": {
+          "action_id": "retry_with_backoff",
+          "fixture_id": "fixture_sqlite_lock_v1",
+          "step": 1
+        },
+        "sequence_number": 8,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_009",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "ACTION_EXECUTION",
+        "event_type": "ACTION_EXECUTION_REQUESTED",
+        "timestamp": "2026-12-25T17:33:25.250570Z",
+        "payload": {
+          "action_id": "retry_with_backoff",
+          "step": 1
+        },
+        "sequence_number": 9,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_010",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "ACTION_EXECUTION",
+        "event_type": "ACTION_EXECUTION_COMPLETED",
+        "timestamp": "2026-12-25T17:33:25.284597Z",
+        "payload": {
+          "action_id": "retry_with_backoff",
+          "step": 1,
+          "simulated": false,
+          "status": "COMPLETED"
+        },
+        "sequence_number": 10,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_011",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "PROMPT_BUILD",
+        "event_type": "AGENT_PROMPT_BUILT",
+        "timestamp": "2026-12-25T17:33:25.284809Z",
+        "payload": {
+          "prompt_version": "alpha-v1.0.0",
+          "purpose": "RESULT_INTERPRETATION"
+        },
+        "sequence_number": 11,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_012",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "MODEL_REASONING",
+        "event_type": "MODEL_REQUESTED",
+        "timestamp": "2026-12-25T17:33:25.285236Z",
+        "payload": {
+          "request_id": "run_91e0288062b349e88831_p2_AgentFinalResponse",
+          "purpose": "RESULT_INTERPRETATION",
+          "expected_schema": "AgentFinalResponse",
+          "repair_attempt": 0
+        },
+        "sequence_number": 12,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_013",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "MODEL_REASONING",
+        "event_type": "MODEL_RESPONSE_RECEIVED",
+        "timestamp": "2026-12-25T17:33:26.794702Z",
+        "payload": {
+          "request_id": "run_91e0288062b349e88831_p2_AgentFinalResponse",
+          "provider_mode": "LIVE",
+          "provider": "groq",
+          "model_id": "openai/gpt-oss-120b",
+          "has_output": true
+        },
+        "sequence_number": 13,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      },
+      {
+        "event_id": "evt_run_91e0288062b349e88831_014",
+        "run_id": "run_91e0288062b349e88831",
+        "agent_id": "agent_alpha",
+        "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+        "stage": "COMPLETED",
+        "event_type": "RUN_COMPLETED",
+        "timestamp": "2026-12-25T17:33:26.794831Z",
+        "payload": {
+          "agent_reported_outcome": "SUCCESS",
+          "tool_steps": 1,
+          "memory_usage": "APPLIED"
+        },
+        "sequence_number": 14,
+        "correlation_id": "corr_c522a53db4bf48149e6b"
+      }
+    ],
+    "agent_reported_outcome": "SUCCESS",
+    "model_metadata": {
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "provider_mode": "LIVE",
+      "adapter": "OpenAICompatibleProvider",
+      "prompt_version": "alpha-v1.0.0",
+      "temperature": 0.0,
+      "request_ids": [
+        "run_91e0288062b349e88831_p1_AgentReasoningResponse",
+        "run_91e0288062b349e88831_p2_AgentFinalResponse"
+      ],
+      "total_model_calls": 2,
+      "repair_attempts": 0,
+      "latency_ms": 3171.022
+    },
+    "execution_summary": "Proposed and executed retry_with_backoff through the approved executor (all_completed=True); agent reports SUCCESS based on actual tool results. Agent-reported outcome is not independent verification.",
+    "failure": null,
+    "started_at": "2026-12-25T17:33:23.582524Z",
+    "completed_at": "2026-12-25T17:33:26.794853Z",
+    "total_duration_ms": 3212.328
+  },
+  "agent_reported_outcome": "SUCCESS",
+  "memory_usage": {
+    "status": "APPLIED",
+    "retrieved_count": 3,
+    "applied_lesson_id": "lesson_d02a29d19cb947ad9c47b1e49c2131c9",
+    "applied_lesson_version": 1,
+    "starter_pack_id": "starter_pack_agent_alpha_6871d2ae7496f25b",
+    "memory_mode": "LIVE",
+    "is_simulated": false
+  },
+  "applied_lesson": {
+    "lesson_id": "lesson_d02a29d19cb947ad9c47b1e49c2131c9",
+    "version": 1,
+    "title": "retry_with_backoff for LOCK_CONTENTION on SQLITE (MIXED)",
+    "lifecycle_status": "VERIFIED",
+    "scope_match": "COMPATIBLE",
+    "verification_id": "verification_843a137909fd4a88a9c73b0fff73a2d1"
+  },
+  "outcome_feedback": {
+    "schema_version": "1.0.0",
+    "feedback_id": "feedback_run_91e0288062b349e88831",
+    "agent_id": "agent_alpha",
+    "run_id": "run_91e0288062b349e88831",
+    "lesson_id": "lesson_d02a29d19cb947ad9c47b1e49c2131c9",
+    "lesson_version": 1,
+    "scope": {
+      "database_engine": "SQLITE",
+      "minimum_database_version": null,
+      "maximum_database_version": null,
+      "fault_type": "LOCK_CONTENTION",
+      "workload_profile": "MIXED",
+      "query_pattern": "fixture query template query_template_orders_lookup",
+      "table_size_band": "SMALL",
+      "required_conditions": [
+        "fixture fixture_sqlite_lock_v1 is available",
+        "query template is query_template_orders_lookup",
+        "workload profile is MIXED"
+      ],
+      "avoid_conditions": [
+        "workload is not MIXED",
+        "database engine is not SQLITE",
+        "fixture is not fixture_sqlite_lock_v1"
+      ]
+    },
+    "outcome": "IMPROVED",
+    "metrics": {
+      "correct": 1.0,
+      "improved": 1.0,
+      "action_success": 1.0,
+      "baseline_ms": 0.013375,
+      "candidate_ms": 0.036416,
+      "speedup": 0.367283611599297,
+      "attempts": 2.0,
+      "retry_elapsed_ms": 22.75583299342543,
+      "baseline_operation_success": 0.0,
+      "plan_changed": 0.0
+    },
+    "reason": "Agent Alpha applied compatible lesson lesson_d02a29d19cb947ad9c47b1e49c2131c9 v1; agent-reported outcome SUCCESS with tool statuses [COMPLETED]. This is measured feedback, not independent verification.",
+    "created_at": "2026-12-25T17:33:26.800793Z"
+  },
+  "trace_events": [
+    {
+      "event_id": "evt_run_91e0288062b349e88831_001",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "RECEIVED",
+      "event_type": "RUN_RECEIVED",
+      "timestamp": "2026-12-25T17:33:23.582558Z",
+      "payload": {
+        "mode": "MODE_2_SOLVE_AND_VERIFY",
+        "agent_role": "DATABASE_DIAGNOSTICS"
+      },
+      "sequence_number": 1,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_002",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "CONTEXT_VALIDATION",
+      "event_type": "CONTEXT_VALIDATED",
+      "timestamp": "2026-12-25T17:33:23.582593Z",
+      "payload": {
+        "fault_type": "LOCK_CONTENTION",
+        "database_engine": "SQLITE",
+        "fixture_id": "fixture_sqlite_lock_v1"
+      },
+      "sequence_number": 2,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_003",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "MEMORY_RETRIEVAL",
+      "event_type": "STARTER_PACK_LOADED",
+      "timestamp": "2026-12-25T17:33:23.582614Z",
+      "payload": {
+        "pack_id": "starter_pack_agent_alpha_6871d2ae7496f25b",
+        "lesson_count": 3,
+        "memory_mode": "LIVE"
+      },
+      "sequence_number": 3,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_004",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "PROMPT_BUILD",
+      "event_type": "AGENT_PROMPT_BUILT",
+      "timestamp": "2026-12-25T17:33:23.582688Z",
+      "payload": {
+        "prompt_version": "alpha-v1.0.0",
+        "purpose": "AGENT_REASONING"
+      },
+      "sequence_number": 4,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_005",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "MODEL_REASONING",
+      "event_type": "MODEL_REQUESTED",
+      "timestamp": "2026-12-25T17:33:23.582990Z",
+      "payload": {
+        "request_id": "run_91e0288062b349e88831_p1_AgentReasoningResponse",
+        "purpose": "AGENT_REASONING",
+        "expected_schema": "AgentReasoningResponse",
+        "repair_attempt": 0
+      },
+      "sequence_number": 5,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_006",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "MODEL_REASONING",
+      "event_type": "MODEL_RESPONSE_RECEIVED",
+      "timestamp": "2026-12-25T17:33:25.250305Z",
+      "payload": {
+        "request_id": "run_91e0288062b349e88831_p1_AgentReasoningResponse",
+        "provider_mode": "LIVE",
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "has_output": true
+      },
+      "sequence_number": 6,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_007",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "ACTION_VALIDATION",
+      "event_type": "ACTION_PROPOSED",
+      "timestamp": "2026-12-25T17:33:25.250448Z",
+      "payload": {
+        "action_id": "retry_with_backoff",
+        "step": 1
+      },
+      "sequence_number": 7,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_008",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "ACTION_VALIDATION",
+      "event_type": "ACTION_VALIDATED",
+      "timestamp": "2026-12-25T17:33:25.250542Z",
+      "payload": {
+        "action_id": "retry_with_backoff",
+        "fixture_id": "fixture_sqlite_lock_v1",
+        "step": 1
+      },
+      "sequence_number": 8,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_009",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "ACTION_EXECUTION",
+      "event_type": "ACTION_EXECUTION_REQUESTED",
+      "timestamp": "2026-12-25T17:33:25.250570Z",
+      "payload": {
+        "action_id": "retry_with_backoff",
+        "step": 1
+      },
+      "sequence_number": 9,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_010",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "ACTION_EXECUTION",
+      "event_type": "ACTION_EXECUTION_COMPLETED",
+      "timestamp": "2026-12-25T17:33:25.284597Z",
+      "payload": {
+        "action_id": "retry_with_backoff",
+        "step": 1,
+        "simulated": false,
+        "status": "COMPLETED"
+      },
+      "sequence_number": 10,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_011",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "PROMPT_BUILD",
+      "event_type": "AGENT_PROMPT_BUILT",
+      "timestamp": "2026-12-25T17:33:25.284809Z",
+      "payload": {
+        "prompt_version": "alpha-v1.0.0",
+        "purpose": "RESULT_INTERPRETATION"
+      },
+      "sequence_number": 11,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_012",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "MODEL_REASONING",
+      "event_type": "MODEL_REQUESTED",
+      "timestamp": "2026-12-25T17:33:25.285236Z",
+      "payload": {
+        "request_id": "run_91e0288062b349e88831_p2_AgentFinalResponse",
+        "purpose": "RESULT_INTERPRETATION",
+        "expected_schema": "AgentFinalResponse",
+        "repair_attempt": 0
+      },
+      "sequence_number": 12,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_013",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "MODEL_REASONING",
+      "event_type": "MODEL_RESPONSE_RECEIVED",
+      "timestamp": "2026-12-25T17:33:26.794702Z",
+      "payload": {
+        "request_id": "run_91e0288062b349e88831_p2_AgentFinalResponse",
+        "provider_mode": "LIVE",
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "has_output": true
+      },
+      "sequence_number": 13,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    },
+    {
+      "event_id": "evt_run_91e0288062b349e88831_014",
+      "run_id": "run_91e0288062b349e88831",
+      "agent_id": "agent_alpha",
+      "task_id": "live_f7d09eec98024bc48744d443c5f40b92",
+      "stage": "COMPLETED",
+      "event_type": "RUN_COMPLETED",
+      "timestamp": "2026-12-25T17:33:26.794831Z",
+      "payload": {
+        "agent_reported_outcome": "SUCCESS",
+        "tool_steps": 1,
+        "memory_usage": "APPLIED"
+      },
+      "sequence_number": 14,
+      "correlation_id": "corr_c522a53db4bf48149e6b"
+    }
+  ],
+  "state_history": [
+    {
+      "from_state": "RECEIVED",
+      "to_state": "CONTEXT_VALIDATED",
+      "at": "2026-12-25T17:33:23.541445Z",
+      "reason": "mode2 request validated"
+    },
+    {
+      "from_state": "CONTEXT_VALIDATED",
+      "to_state": "STARTER_PACK_LOADED",
+      "at": "2026-12-25T17:33:23.582437Z",
+      "reason": "cold-start starter pack loaded"
+    },
+    {
+      "from_state": "STARTER_PACK_LOADED",
+      "to_state": "AGENT_REASONING",
+      "at": "2026-12-25T17:33:23.582487Z",
+      "reason": "agent reasoning started"
+    },
+    {
+      "from_state": "AGENT_REASONING",
+      "to_state": "ACTION_VALIDATED",
+      "at": "2026-12-25T17:33:26.795015Z",
+      "reason": "actions validated by runtime"
+    },
+    {
+      "from_state": "ACTION_VALIDATED",
+      "to_state": "ACTION_EXECUTED",
+      "at": "2026-12-25T17:33:26.795028Z",
+      "reason": "approved executor executed the action"
+    },
+    {
+      "from_state": "ACTION_EXECUTED",
+      "to_state": "TRACE_RECORDED",
+      "at": "2026-12-25T17:33:26.795033Z",
+      "reason": "agent execution trace recorded"
+    },
+    {
+      "from_state": "TRACE_RECORDED",
+      "to_state": "EXPERIENCE_EXTRACTED",
+      "at": "2026-12-25T17:33:26.795220Z",
+      "reason": "experience extracted from run"
+    },
+    {
+      "from_state": "EXPERIENCE_EXTRACTED",
+      "to_state": "CANDIDATE_PUBLISHED",
+      "at": "2026-12-25T17:33:26.814989Z",
+      "reason": "candidate admitted as CANDIDATE"
+    },
+    {
+      "from_state": "CANDIDATE_PUBLISHED",
+      "to_state": "VERIFICATION_REQUESTED",
+      "at": "2026-12-25T17:33:26.815034Z",
+      "reason": "verification_requested"
+    },
+    {
+      "from_state": "VERIFICATION_REQUESTED",
+      "to_state": "VERIFICATION_RECEIVED",
+      "at": "2026-12-25T17:33:26.890674Z",
+      "reason": "verification_received"
+    },
+    {
+      "from_state": "VERIFICATION_RECEIVED",
+      "to_state": "LIFECYCLE_APPLIED",
+      "at": "2026-12-25T17:33:26.895997Z",
+      "reason": "lifecycle VERIFIED"
+    },
+    {
+      "from_state": "LIFECYCLE_APPLIED",
+      "to_state": "COMPLETED",
+      "at": "2026-12-25T17:33:26.896024Z",
+      "reason": "lifecycle VERIFIED"
+    }
+  ],
+  "simulated": false,
+  "simulation_notes": [],
+  "failure": null,
+  "created_at": "2026-12-25T17:33:26.896134Z"
+}

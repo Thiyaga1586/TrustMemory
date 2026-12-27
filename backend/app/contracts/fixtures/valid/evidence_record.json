@@ -1,0 +1,14 @@
+{
+  "evidence_id": "ev_fixture_001",
+  "lesson_id": "lesson_candidate_001",
+  "lesson_version": 1,
+  "claim_id": "claim_001",
+  "evidence_type": "FIXTURE_OBSERVATION",
+  "source": "FIXTURE",
+  "description": "Simulated fixture observation for claim_001 on fixture_pg_orders_v1 (FAKE verifier).",
+  "observed_value": "baseline_p95_ms=820; after_p95_ms=95",
+  "fixture_run_id": "fixture_run_001",
+  "is_simulated": true,
+  "verifier_mode": "FAKE",
+  "created_at": "2026-12-24T10:00:02Z"
+}

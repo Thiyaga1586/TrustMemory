@@ -1,0 +1,7 @@
+{
+  "action_id": "execute_sql",
+  "action_version": "1.0",
+  "fixture_id": "fixture_pg_orders_v1",
+  "database_engine": "POSTGRESQL",
+  "sql": "DROP TABLE orders;"
+}

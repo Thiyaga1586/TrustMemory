@@ -31,3 +31,23 @@ Thumbs.db
 # Member 1 runtime artefacts
 runs/
 *.log
+
+# Member 2 collective-memory database (default path) and SQLite WAL sidecar files
+data/memory/
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
+
+# Member 3 runtime artifacts
+data/evaluation/
+data/verification/
+
+# Exploratory live-model runs remain local. Final reviewed matrix is versioned.
+data/live-matrix/
+
+# Exploratory local inference validation (reviewed summary lives in docs).
+data/ollama-*/
+
+# Local research workspaces. Reviewed public replay/report artifacts are versioned.
+data/research/

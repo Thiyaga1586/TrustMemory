@@ -1,0 +1,14 @@
+{
+  "claim_id": "claim_001",
+  "statement": "Creating a B-tree index on orders(customer_id) reduces the p95 lookup latency of query_template_orders_lookup on a LARGE read-heavy PostgreSQL table.",
+  "claim_type": "PERFORMANCE",
+  "criticality": "CRITICAL",
+  "expected_observation": "p95 lookup latency decreases compared with the unindexed baseline",
+  "required_fixture_conditions": [
+    "fixture_pg_orders_v1 with at least 100000 rows in orders"
+  ],
+  "required_evidence_types": [
+    "FIXTURE_OBSERVATION",
+    "TOOL_RESULT"
+  ]
+}

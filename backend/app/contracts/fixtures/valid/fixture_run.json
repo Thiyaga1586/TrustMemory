@@ -1,0 +1,9 @@
+{
+  "fixture_run_id": "fixture_run_001",
+  "fixture_id": "fixture_pg_orders_v1",
+  "status": "COMPLETED",
+  "simulated": true,
+  "started_at": "2026-12-24T10:00:30Z",
+  "completed_at": "2026-12-24T10:00:35Z",
+  "notes": "FAKE verifier fixture run; no real sandbox was executed."
+}

@@ -1,0 +1,120 @@
+{
+  "provider_route": "groq",
+  "model": "openai/gpt-oss-120b",
+  "local_fallback_allowed": false,
+  "cases": [
+    {
+      "action": "create_index",
+      "mode": "mode1",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "create_index",
+      "mode": "mode2",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "create_index",
+      "mode": "mode3",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "analyze_table",
+      "mode": "mode1",
+      "http": 200,
+      "status": "NEEDS_REVIEW",
+      "lifecycle": "NEEDS_REVIEW",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "analyze_table",
+      "mode": "mode2",
+      "http": 200,
+      "status": "NEEDS_REVIEW",
+      "lifecycle": "QUARANTINED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "analyze_table",
+      "mode": "mode3",
+      "http": 200,
+      "status": "NEEDS_REVIEW",
+      "lifecycle": "NEEDS_REVIEW",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "retry_with_backoff",
+      "mode": "mode1",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "retry_with_backoff",
+      "mode": "mode2",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "seconds": 17.39
+    },
+    {
+      "action": "retry_with_backoff",
+      "mode": "mode3",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "cache_read_query",
+      "mode": "mode1",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "cache_read_query",
+      "mode": "mode2",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    },
+    {
+      "action": "cache_read_query",
+      "mode": "mode3",
+      "http": 200,
+      "status": "COMPLETED",
+      "lifecycle": "VERIFIED",
+      "failure": null,
+      "reused": true
+    }
+  ],
+  "lifecycle_counts": {
+    "VERIFIED": 9,
+    "NEEDS_REVIEW": 2,
+    "QUARANTINED": 1
+  }
+}

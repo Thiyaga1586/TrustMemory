@@ -1,0 +1,26 @@
+{
+  "result_id": "tool_res_alpha_001",
+  "action_id": "create_index",
+  "run_id": "run_alpha_001",
+  "task_id": "task_slow_query_001",
+  "fixture_id": "fixture_pg_orders_v1",
+  "status": "COMPLETED",
+  "simulated": true,
+  "verifier_mode": "FAKE",
+  "executor_version": "fake-action-executor-1.0.0",
+  "summary": "Simulated index creation on fixture_pg_orders_v1.orders(customer_id) completed",
+  "observations": [
+    "Simulated p95 latency for query_template_orders_lookup reduced from 820 ms to 95 ms",
+    "Simulated result checksum matched the baseline checksum"
+  ],
+  "metrics": {
+    "baseline_p95_ms": 820.0,
+    "after_p95_ms": 95.0,
+    "write_cost_ratio": 0.04
+  },
+  "started_at": "2026-12-24T10:00:20Z",
+  "completed_at": "2026-12-24T10:00:24Z",
+  "error_code": null,
+  "error_message": null,
+  "idempotency_key": "idem_run_alpha_001_action_1"
+}

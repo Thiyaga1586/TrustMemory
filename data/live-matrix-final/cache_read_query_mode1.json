@@ -1,0 +1,316 @@
+{
+  "schema_version": "1.0.0",
+  "mode": "MODE_1_VERIFY_LESSON",
+  "request_id": "req_548f82a05a9e45029a70",
+  "correlation_id": "corr_db9c6dc1c8634494a3c5",
+  "task_id": "live_6d8b69f5870f4b948369c6a4198f1960",
+  "agent_id": "agent_alpha",
+  "run_id": null,
+  "idempotency_key": "idem_134dbb4dced734aa4555ff4c00ec5b502198c5610d3162bbb3dc652a59f1d07a",
+  "status": "COMPLETED",
+  "input_format": "LESSON_TEXT",
+  "input_excerpt": "Extract a narrowly scoped candidate from this experience. The action preserved the query results in the registered fixture. Details follow: {\"title\": \"cache_read_query under registered conditions\", \"description\": \"The specified action improves the measured objective and preserves correct results.\", \"fault_type\": \"REPEATED_SAFE_READS\", \"scope\": {\"database_engine\": \"SQLITE\", \"fault_type\": \"REPEATED_SAFE_READS\", \"workload_profile\": \"READ_HEAVY\", \"query_pattern\": \"query_template_order ...[truncated]",
+  "extracted_lesson": {
+    "schema_version": "1.0.0",
+    "title": "cache_read_query under registered conditions",
+    "description": "The specified action improves the measured objective and preserves correct results.",
+    "fault_type": "REPEATED_SAFE_READS",
+    "scope": {
+      "database_engine": "SQLITE",
+      "minimum_database_version": null,
+      "maximum_database_version": null,
+      "fault_type": "REPEATED_SAFE_READS",
+      "workload_profile": "READ_HEAVY",
+      "query_pattern": "query_template_orders_lookup",
+      "table_size_band": "MEDIUM",
+      "required_conditions": [],
+      "avoid_conditions": []
+    },
+    "preconditions": [
+      "fixture fixture_sqlite_cache_v1 is available",
+      "query template is query_template_orders_lookup",
+      "database version is 3.55.0",
+      "workload profile is READ_HEAVY"
+    ],
+    "avoid_when": [],
+    "action": {
+      "action_id": "cache_read_query",
+      "action_version": "1.0",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "database_engine": "SQLITE",
+      "query_template_id": "query_template_orders_lookup",
+      "ttl_seconds": 30
+    },
+    "expected_effects": [
+      "Improve measured objective"
+    ],
+    "claims": [
+      {
+        "claim_id": "correctness",
+        "statement": "The action preserves correct results in the registered fixture.",
+        "claim_type": "CORRECTNESS",
+        "criticality": "CRITICAL",
+        "expected_observation": "result correctness",
+        "required_fixture_conditions": [],
+        "required_evidence_types": [
+          "SANDBOX_RUN"
+        ]
+      }
+    ],
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "extract_req_548f82a05a9e45029a70",
+      "source_task_id": "live_6d8b69f5870f4b948369c6a4198f1960",
+      "source_type": "STRUCTURED_LESSON",
+      "source_reference": "lesson_text:req_548f82a05a9e45029a70",
+      "created_at": "2026-12-25T17:34:40.914382Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "execution_trace_reference": "trace_extract_req_548f82a05a9e45029a70"
+    },
+    "reference_evidence": []
+  },
+  "experience": {
+    "schema_version": "1.0.0",
+    "experience_id": "exp_mode1_req_548f82a05a9e45029a70",
+    "agent_id": "agent_alpha",
+    "run_id": "mode1_req_548f82a05a9e45029a70",
+    "task_id": "live_6d8b69f5870f4b948369c6a4198f1960",
+    "summary": "Structured/extracted lesson input (LESSON_TEXT) for REPEATED_SAFE_READS: cache_read_query under registered conditions",
+    "observations": [
+      "Input format: LESSON_TEXT; claims=1; action=cache_read_query."
+    ],
+    "failed_attempts": [],
+    "successful_steps": [],
+    "environment_scope": {
+      "database_engine": "SQLITE",
+      "database_version": "3.55.0",
+      "workload_profile": "READ_HEAVY",
+      "fixture_id": "fixture_sqlite_cache_v1",
+      "query_template_id": "query_template_orders_lookup",
+      "table_ids": [
+        "orders"
+      ],
+      "row_count_band": "MEDIUM",
+      "constraints": []
+    },
+    "provenance": {
+      "schema_version": "1.0.0",
+      "source_agent_id": "agent_alpha",
+      "source_run_id": "mode1_req_548f82a05a9e45029a70",
+      "source_task_id": "live_6d8b69f5870f4b948369c6a4198f1960",
+      "source_type": "STRUCTURED_LESSON",
+      "source_reference": "lesson_text:req_548f82a05a9e45029a70",
+      "created_at": "2026-12-25T17:34:40.914648Z",
+      "prompt_version": "alpha-v1.0.0",
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-120b",
+      "execution_trace_reference": "trace_extract_req_548f82a05a9e45029a70"
+    },
+    "visibility": "PRIVATE",
+    "created_at": "2026-12-25T17:34:40.914728Z"
+  },
+  "candidate": {
+    "schema_version": "1.0.0",
+    "lesson_id": "lesson_037415c0c61f4120a9ce782f6b403d11",
+    "version": 1,
+    "lifecycle_status": "VERIFIED",
+    "draft": {
+      "schema_version": "1.0.0",
+      "title": "cache_read_query under registered conditions",
+      "description": "The specified action improves the measured objective and preserves correct results.",
+      "fault_type": "REPEATED_SAFE_READS",
+      "scope": {
+        "database_engine": "SQLITE",
+        "minimum_database_version": null,
+        "maximum_database_version": null,
+        "fault_type": "REPEATED_SAFE_READS",
+        "workload_profile": "READ_HEAVY",
+        "query_pattern": "query_template_orders_lookup",
+        "table_size_band": "MEDIUM",
+        "required_conditions": [],
+        "avoid_conditions": []
+      },
+      "preconditions": [
+        "fixture fixture_sqlite_cache_v1 is available",
+        "query template is query_template_orders_lookup",
+        "database version is 3.55.0",
+        "workload profile is READ_HEAVY"
+      ],
+      "avoid_when": [],
+      "action": {
+        "action_id": "cache_read_query",
+        "action_version": "1.0",
+        "fixture_id": "fixture_sqlite_cache_v1",
+        "database_engine": "SQLITE",
+        "query_template_id": "query_template_orders_lookup",
+        "ttl_seconds": 30
+      },
+      "expected_effects": [
+        "Improve measured objective"
+      ],
+      "claims": [
+        {
+          "claim_id": "correctness",
+          "statement": "The action preserves correct results in the registered fixture.",
+          "claim_type": "CORRECTNESS",
+          "criticality": "CRITICAL",
+          "expected_observation": "result correctness",
+          "required_fixture_conditions": [],
+          "required_evidence_types": [
+            "SANDBOX_RUN"
+          ]
+        }
+      ],
+      "provenance": {
+        "schema_version": "1.0.0",
+        "source_agent_id": "agent_alpha",
+        "source_run_id": "extract_req_548f82a05a9e45029a70",
+        "source_task_id": "live_6d8b69f5870f4b948369c6a4198f1960",
+        "source_type": "STRUCTURED_LESSON",
+        "source_reference": "lesson_text:req_548f82a05a9e45029a70",
+        "created_at": "2026-12-25T17:34:40.914382Z",
+        "prompt_version": "alpha-v1.0.0",
+        "provider": "groq",
+        "model_id": "openai/gpt-oss-120b",
+        "execution_trace_reference": "trace_extract_req_548f82a05a9e45029a70"
+      },
+      "reference_evidence": []
+    },
+    "created_at": "2026-12-25T17:34:40.924851Z",
+    "updated_at": "2026-12-25T17:34:41.027907Z",
+    "verification_id": "verification_84a23bfcf51e426c8e507291f793c8e2",
+    "verification_policy_version": "verification-policy-2026.1",
+    "idempotency_key": "cand_d6ac29d91194fd35fd6368b5e786fca2d96f20552c0c75331ab864f8e2e041be",
+    "authority": "MEMBER_2_MEMORY_SERVICE"
+  },
+  "verification_report": {
+    "schema_version": "1.0.0",
+    "verification_id": "verification_84a23bfcf51e426c8e507291f793c8e2",
+    "lesson_id": "lesson_037415c0c61f4120a9ce782f6b403d11",
+    "lesson_version": 1,
+    "verifier_version": "sqlite-verifier-1.0.0",
+    "policy_version": "verification-policy-2026.1",
+    "fixture_runs": [
+      {
+        "fixture_run_id": "fixture_run_90b3f3517337413aa666336ed7a8b052",
+        "fixture_id": "fixture_sqlite_cache_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "started_at": "2026-12-25T17:34:40.931062Z",
+        "completed_at": "2026-12-25T17:34:40.968779Z",
+        "notes": "Independent baseline/candidate experiment. Fixture checksum: ebc0a4164a40697e15fc7b754b5cd545466f645542e18bc6aebdff8f1874f82e"
+      },
+      {
+        "fixture_run_id": "fixture_run_3a859ea2ef194cdd91c23a816a06b07a",
+        "fixture_id": "fixture_sqlite_cache_holdout_v1",
+        "status": "COMPLETED",
+        "simulated": false,
+        "started_at": "2026-12-25T17:34:40.968874Z",
+        "completed_at": "2026-12-25T17:34:41.023023Z",
+        "notes": "Independent baseline/candidate experiment. Fixture checksum: 924480c3684816c8d13cfc6c3eaabb1e291241703371ec69e877811828aa8f12"
+      }
+    ],
+    "claim_assessments": [
+      {
+        "assessment_id": "assessment_20f9311663f44465aafff3a48f07931e",
+        "claim_id": "correctness",
+        "verdict": "SUPPORTED",
+        "rationale": "Measured predicate correct passed on target and holdout fixture copies.",
+        "evidence_ids": [
+          "evidence_bb440f1fae5c4c35af5b58852ae513e5",
+          "evidence_ff1f1f2e339a475a92b3c747082e1d49"
+        ],
+        "limitations": []
+      }
+    ],
+    "recommendation": {
+      "recommended_status": "VERIFIED",
+      "rationale": "Required claims passed the registered target and independent holdout fixtures.",
+      "limitations": [
+        "Collective memory owns the final lifecycle transition."
+      ]
+    },
+    "limitations": [
+      "Controlled SQLite fixture experiments; timings depend on host conditions."
+    ],
+    "verifier_mode": "LIVE",
+    "is_simulated": false,
+    "created_at": "2026-12-25T17:34:41.023396Z"
+  },
+  "verification_requested": true,
+  "verification_applied": true,
+  "lifecycle_status": "VERIFIED",
+  "claims": [
+    {
+      "claim_id": "correctness",
+      "statement": "The action preserves correct results in the registered fixture.",
+      "claim_type": "CORRECTNESS",
+      "criticality": "CRITICAL",
+      "verdict": "SUPPORTED",
+      "rationale": "Measured predicate correct passed on target and holdout fixture copies.",
+      "evidence_ids": [
+        "evidence_bb440f1fae5c4c35af5b58852ae513e5",
+        "evidence_ff1f1f2e339a475a92b3c747082e1d49"
+      ],
+      "limitations": []
+    }
+  ],
+  "limitations": [
+    "Lesson draft was extracted from untrusted text by the provider; it remains an untrusted draft until independent verification.",
+    "Controlled SQLite fixture experiments; timings depend on host conditions."
+  ],
+  "runbook": null,
+  "runbook_comparisons": [],
+  "gamma_review": null,
+  "agent_run": null,
+  "agent_reported_outcome": null,
+  "memory_usage": null,
+  "applied_lesson": null,
+  "outcome_feedback": null,
+  "trace_events": [],
+  "state_history": [
+    {
+      "from_state": "RECEIVED",
+      "to_state": "CONTEXT_VALIDATED",
+      "at": "2026-12-25T17:34:39.576663Z",
+      "reason": "mode1 request validated"
+    },
+    {
+      "from_state": "CONTEXT_VALIDATED",
+      "to_state": "CANDIDATE_PUBLISHED",
+      "at": "2026-12-25T17:34:40.930772Z",
+      "reason": "candidate admitted as CANDIDATE"
+    },
+    {
+      "from_state": "CANDIDATE_PUBLISHED",
+      "to_state": "VERIFICATION_REQUESTED",
+      "at": "2026-12-25T17:34:40.930816Z",
+      "reason": "verification_requested"
+    },
+    {
+      "from_state": "VERIFICATION_REQUESTED",
+      "to_state": "VERIFICATION_RECEIVED",
+      "at": "2026-12-25T17:34:41.027640Z",
+      "reason": "verification_received"
+    },
+    {
+      "from_state": "VERIFICATION_RECEIVED",
+      "to_state": "LIFECYCLE_APPLIED",
+      "at": "2026-12-25T17:34:41.033629Z",
+      "reason": "lifecycle VERIFIED"
+    },
+    {
+      "from_state": "LIFECYCLE_APPLIED",
+      "to_state": "COMPLETED",
+      "at": "2026-12-25T17:34:41.033737Z",
+      "reason": "lifecycle VERIFIED"
+    }
+  ],
+  "simulated": false,
+  "simulation_notes": [],
+  "failure": null,
+  "created_at": "2026-12-25T17:34:41.034118Z"
+}
