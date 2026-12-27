@@ -191,7 +191,7 @@ Resources:
       SecurityGroupEgress:
         - IpProtocol: -1
           CidrIp: 0.0.0.0/0
-          Description: Outbound HTTPS for Groq API, Let's Encrypt, DuckDNS, and Docker pulls
+          Description: Outbound HTTPS for Groq API, ACME, DuckDNS, and Docker pulls
       Tags:
         - Key: Name
           Value: !Sub "${ProjectName}-${EnvironmentName}-sg"
