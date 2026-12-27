@@ -1,35 +1,30 @@
 # Live Mode 2 Transfer Evidence (Groq + Real SQLite)
 
-## Completed Live Mode 2 Run (`http://localhost:8011`)
+## 1. Fresh Zero-Episode Live Groq Mode 2 Run (`http://localhost:18021`)
 
-- **Artifact:** `data/evaluation/live-groq-mode2-transfer/summary.json` (git-ignored)
-- **Provider / Model:** `groq` / `openai/gpt-oss-20b` (`provider_mode: "LIVE"`, `simulated: false`, `dependencies_simulated: false`)
-- **Source Alpha lesson:** `lesson_2fbf6fdb049d47878cb0c3daa98282a9` v1 (`VERIFIED`, persisted `ApplicabilityContract`)
-- **Beta initial state on `8011`:** `beta_private_episodes_before: 1` *(NOT a strict zero-episode fresh DB — see disposable `18021` runner below)*
+- **Run ID:** `20261226T112934Z`
+- **Source Backend SHA:** `73a1c9811a24e89a32a5d485f08876eded6a37e2`
+- **Local Artifact Pair (git-ignored, `0` secret hits):**
+  - `data/evaluation/final-live-groq-evidence-bounded/summary.json` (10,637 bytes)
+  - `data/evaluation/final-live-groq-evidence-bounded/raw_redacted.json` (118,189 bytes)
+- **Initial Database Counts (verified from persistence API):** `alpha_episodes=0`, `beta_episodes=0`, `lessons=0`; `beta_episodes_before_first_run=0`
+- **Simulation Flags:** `dependencies_simulated=false`, `provider_mode=LIVE`
+- **Alpha Model:** `groq` / `openai/gpt-oss-120b` (`LIVE`)
+- **Beta Model:** `groq` / `openai/gpt-oss-20b` (`LIVE`, automatic cloud fallback)
+- **Alpha Lesson:** `lesson_88ec502eaa9843b68be24c0b8f99031e` v1 (`VERIFIED`, persisted `ApplicabilityContract`)
 
-| Experiment | Task | Gate Decision | Delivered to Runtime | Typed Action & Feedback |
+| Experiment | Task | Gate Decision | Delivered to Runtime | Outcome & Feedback |
 | --- | --- | --- | --- | --- |
-| **A — Positive** | `fixture_sqlite_orders_v1` (`READ_HEAVY`) | `DIRECT_TRANSFER` (`candidates=2, authorized=2, blocked=0`) | `lesson_2fbf6fdb049d47878cb0c3daa98282a9@v1` (`dlv_0c9c8f4922d64e3282e0`), `lesson_23ba311cdc3844f4a35f1d673aa8a6e7@v1` (`dlv_3935bd926ff24347ac4f`) | `create_index` executed; `outcome_feedback=IMPROVED` linked to `lesson_2fbf6fdb049d47878cb0c3daa98282a9@v1` |
-| **B — Write-heavy near-miss** | `fixture_sqlite_write_v1` (`WRITE_HEAVY`) | `ABSTAIN` (`workload_type:read_heavy!=write_heavy`, `contraindication:workload_is_write_heavy`) | **0 lessons delivered** (`retrieved_count=0`, `applied_lesson_id=null`) | No shared lesson applied (`outcome_feedback=null`). *(Groq independently proposed `create_index` from the task text itself — demonstrating withheld shared memory, not LLM inability to invent the action.)* |
-| **C — Holdout probe** | `fixture_sqlite_orders_holdout_v1` (`READ_HEAVY`) | `PROBE_REQUIRED` → isolated probe `probe_f481d198c731459b85a6` (`write_overhead=2.08x > 1.50x`) → `ABSTAIN` | **0 lessons delivered** (`retrieved_count=0`, `applied_lesson_id=null`) | `tool_actions=[]`; **`contract_unchanged_after_holdout_probe: true`** |
+| **A — Cold Positive** | `beta_pos_20261226T112934Z` (`fixture_sqlite_orders_v1`, `READ_HEAVY`) | `DIRECT_TRANSFER` → `DIRECT_TRANSFER` | `lesson_88ec502eaa9843b68be24c0b8f99031e@v1` (`dlv_b6022a88c09b4324a18f`) | `IMPROVED`, `speedup=9.88x` (`0.9457ms` → `0.0957ms`), `plan_changed=1.0`, `correct=1.0`, `performance_conclusive=1.0`, `write_overhead_ratio=1.747x` *(direct-transfer path; distinct from probe write-overhead budget)* |
+| **B — Write-Heavy Near-Miss** | `beta_wh_20261226T112934Z` (`fixture_sqlite_write_v1`, `WRITE_HEAVY`) | `ABSTAIN` (`workload_type:read_heavy!=write_heavy`, `contraindication:workload_is_write_heavy`) | **0 lessons** (`retrieved_count=0`, `applied_lesson=null`) | `tool_actions=[]` (zero shared lesson content delivered, zero actions executed) |
+| **C — Holdout Probe** | `beta_hold_20261226T112934Z` (`fixture_sqlite_orders_holdout_v1`, `READ_HEAVY`) | `PROBE_REQUIRED` → `probe_f0b56892a58e4f35a8b7` (`write_overhead=3.12x > 1.50x`) → `ABSTAIN` | **0 lessons** (`retrieved_count=0`, `applied_lesson=null`) | **`contract_unchanged_after_probe=true`** |
 
-### Delivery vs. Decision Lineage Reconciliation
+- **Lineage Accounting:** `LINEAGE_DELIVERIES=1`, `LINEAGE_DECISIONS=1`, `DECISIONS_COUNT=3` (exact match between delivery, application, and feedback).
+- **Verified UI Replay Import:** Both `raw_redacted.json` and `summary.json` imported cleanly together in headless Chromium (`/?page=transfer` → `Recorded replay` → `Experiment artifacts`) with `0` validation alerts, `0` POST requests, Stage Alpha showing `gpt-oss-120b`, Stage "Beta applies" showing `gpt-oss-20b` / `9.88x` / `DIRECT TRANSFER`, and Stage "Wrong workload" showing withheld status.
 
-In Experiment A, **2** lessons were authorized and delivered (`delivery_receipt` for each), while **1** `DECIDED_WITH` receipt was recorded — **this is exact and intentional**. `AgentRuntime` relied on Alpha's `lesson_2fbf6fdb049d47878cb0c3daa98282a9@v1` as `applied_lesson`, so only that lesson received a `DECIDED_WITH` receipt. `ModeService.run_mode_2` now explicitly logs unused delivered lessons as `lesson_unused:<id>@v<v>:delivery=<dlv_id>:not_applied` so delivery, application, and feedback are never conflated.
+## 2. Earlier Live Runs (Preserved Separately)
 
-## Strict Zero-Episode Fresh-DB Run (`http://localhost:18021`)
-
-Status: **Awaiting local Groq key prompt (cannot be executed by the coding assistant without user credentials).**
-
-Run locally in two terminals:
-
-```powershell
-# Terminal 1 (enter your Groq key only in the local secure prompt)
-$env:MEMORY_DB_PATH = "data/memory/final_cold_mode2_18021.sqlite3"
-.\.venv\Scripts\python.exe scripts/launch_groq.py --port 18021
-
-# Terminal 2
-.\.venv\Scripts\python.exe scripts/run_final_cold_groq_mode2.py
-```
-
-The runner asserts `alpha_episodes == 0`, `beta_episodes == 0`, and `lessons == 0` via the Memory API before Alpha runs, re-verifies `beta_episodes == 0` immediately before Beta's first run, executes Experiments A, B, and C, and saves redacted artifacts to `data/evaluation/final-live-groq-evidence-bounded/`.
+- **12-case Groq-only matrix (`openai/gpt-oss-120b`, prior to `289379f` gate merge):** [GROQ_LIVE_VALIDATION.md](../member3/GROQ_LIVE_VALIDATION.md).
+- **Ollama `qwen3.5:9b` live UI & fallback verification:** [OLLAMA_UI_CHECKPOINT.md](../member3/OLLAMA_UI_CHECKPOINT.md).
+- **Earlier `http://localhost:8011` Mode 2 run (`beta_private_episodes_before=1`):** `data/evaluation/live-groq-mode2-transfer/summary.json` (2 deliveries vs 1 `DECIDED_WITH` — reconciled via explicit `lesson_unused` note).
+- **Note on final release revision `ab10234`:** The `18021` cold run above validated `73a1c98` (exact backend ancestor before `1726093` added the extra `:PERFORMANCE` claim check). Re-running `scripts/run_final_cold_groq_mode2.py` and `scripts/live_matrix.py --provider-route groq` against `ab10234` requires a local Groq key prompt.

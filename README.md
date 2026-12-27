@@ -371,8 +371,15 @@ $env:MEMORY_DB_PATH = "data/memory/final_cold_mode2_18021.sqlite3"
   saw `0` probes and `0` abstentions here; task-success deltas (`97/144` vs. `94/144` current)
   are not statistically significant.
 
-**Frontend note:** Branch `origin/feat/ui` contains parallel UI and Ollama updates branched
-from `3d033e0` and is preserved unmodified.
+**Frontend & UI integration:** The full integrated frontend (`feat/ui`, merged into
+`integration/final-release`) includes the Knowledge-transfer Workspace (`/?page=transfer`),
+version-specific applicability contracts, probe evidence viewer (`/api/v1/transfer/probes/{probe_id}`),
+curator revocation/recovery controls, recorded replay import (`raw_redacted.json` +
+`summary.json`), Evaluation Center research studies, model-response history, page-specific Help,
+and optional local Ollama `qwen3.5:9b` support. See
+[UI/backend handoff review](docs/integration/UI_BACKEND_HANDOFF_REVIEW.md),
+[Groq live validation](docs/member3/GROQ_LIVE_VALIDATION.md), and
+[Ollama UI checkpoint](docs/member3/OLLAMA_UI_CHECKPOINT.md).
 
 See [final contribution summary](docs/research/final_contribution_summary.md),
 [novelty positioning](docs/research/novelty_positioning.md),
@@ -487,12 +494,12 @@ configuration. Local inference and cloud access require separate smoke tests.
 ## AI-tool disclosure
 
 In accordance with LearningPanda National AI Agents Hackathon 2026 rules, this repository was
-developed with assistance from AI coding tools, including **Google Antigravity** (code auditing,
-implementation, debugging, testing, and documentation) alongside team-authored architecture,
-verification, and benchmark design. All test results, benchmark metrics, and live transfer logs
-reported in this repository were executed locally against real code and databases; simulated
-(`fake`) adapters and deterministic benchmarks are explicitly labelled and separated from live
-LLM runs.
+developed with assistance from AI coding tools, including **Google Antigravity** and **ChatGPT**
+(architecture review, code auditing, implementation, debugging, testing, and documentation)
+alongside team-authored design, verification, and benchmark decisions. All test results,
+benchmark metrics, and live transfer logs reported in this repository were executed locally
+against real code and databases; simulated (`fake`) adapters and deterministic benchmarks are
+explicitly labelled and separated from live LLM runs.
 
 ### Latest transfer and UI integration
 

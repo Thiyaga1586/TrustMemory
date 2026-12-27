@@ -47,3 +47,13 @@
 ```powershell
 .\.venv\Scripts\python.exe scripts/ps12_four_policy_benchmark.py --output data/evaluation/ps12-four-policy-repro
 ```
+
+## Separate Study — UI Author's Local Machine Run (`feat/ui`, macOS)
+
+Kept strictly separate from the Windows study above (`frontend/public/research/population.json`):
+
+- **576 tasks** (`4` policies × `3` seeds × `48` tasks, same frozen `ps12-v1.0.0` dataset).
+- **Task success:** `119/144` tied across **all four** policies (`no_sharing`, `unchecked_sharing`, `trustmemory_current`, `trustmemory_evidence_bounded`).
+- **Beneficial transfer:** `0/144` no-sharing, `16/144` unchecked, `47/144` for both verified TrustMemory policies.
+- **Negative transfer:** `82/132` unchecked, `0/95` for both verified TrustMemory policies.
+- **No population-wide task-success advantage** is claimed for the new gate; probe and abstention paths were not exercised by the frozen workload. See [UI_BACKEND_HANDOFF_REVIEW.md](../integration/UI_BACKEND_HANDOFF_REVIEW.md).
