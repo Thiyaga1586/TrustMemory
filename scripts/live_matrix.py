@@ -16,18 +16,23 @@ def main():
     parser.add_argument("--output",type=Path,default=Path("data/live-matrix"))
     parser.add_argument("--provider-route", choices=["auto", "local", "groq"], default="auto")
     parser.add_argument("--token-file", type=Path, help="Private file containing the API bearer token (never logged)")
+    parser.add_argument("--agent-token-file", type=Path, help="Optional private file containing the Mode 2 agent bearer token (defaults to --token-file)")
     parser.add_argument("--resume",action="store_true",help="Reuse completed, failure-free cases from this output directory")
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
-    headers={}
-    if args.token_file is not None:
-        if args.token_file.is_symlink() or not args.token_file.is_file() or stat.S_IMODE(args.token_file.stat().st_mode) not in (0o400, 0o600):
+    def load_headers(path: Path | None) -> dict[str, str]:
+        if path is None:
+            return {}
+        if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) not in (0o400, 0o600):
             parser.error("token file must be regular, private and not a symlink")
-        token=args.token_file.read_text().strip()
+        token=path.read_text().strip()
         if not token:
             parser.error("token file is empty")
-        headers["Authorization"]="Bearer "+token
+        return {"Authorization":"Bearer "+token}
+    headers=load_headers(args.token_file)
+    agent_headers=load_headers(args.agent_token_file) if args.agent_token_file is not None else headers
     client=httpx.Client(base_url=args.url,headers=headers,timeout=360,trust_env=False)
+    agent_client=client if agent_headers == headers else httpx.Client(base_url=args.url,headers=agent_headers,timeout=360,trust_env=False)
     fixtures={f["fixture_id"]:f for f in client.get("/api/v1/verification/fixtures").raise_for_status().json()}
     books=client.get("/api/v1/verification/runbooks").raise_for_status().json()
     configs=[
@@ -64,7 +69,8 @@ def main():
                     print(json.dumps(item),flush=True)
                     continue
             start=time.monotonic()
-            response=client.post("/api/v1/modes/"+route,json={**payload,"provider_route":args.provider_route})
+            active_client = agent_client if mode == "mode2" else client
+            response=active_client.post("/api/v1/modes/"+route,json={**payload,"provider_route":args.provider_route})
             data=response.json()
             (args.output/f"{action}_{mode}.json").write_text(json.dumps(data,indent=2))
             item={"action":action,"mode":mode,"http":response.status_code,"status":data.get("status"),"lifecycle":data.get("lifecycle_status"),"failure":data.get("failure"),"seconds":round(time.monotonic()-start,2)}
