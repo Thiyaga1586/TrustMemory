@@ -151,3 +151,52 @@ def test_malformed_correlation_id_is_replaced() -> None:
     header = response.headers["x-correlation-id"]
     assert header.startswith("corr_")
     assert header != "bad id with spaces!!"
+
+
+def test_enable_disable_requires_curator_or_admin_in_live_mode(tmp_path) -> None:
+    from backend.app.adapters.memory.live_memory_client import LiveMemoryAdapter
+    from backend.app.memory.api.security import MemoryApiSecurity, hash_token
+    from backend.app.memory.api.services import MemoryServices
+    from backend.app.memory.db import MemoryDatabase, MemoryDatabaseSettings
+    from backend.app.orchestration.dependency_container import build_container
+    from backend.app.verification.service import RealVerifier
+
+    agent_key = "a" * 36
+    curator_key = "c" * 36
+    settings = Settings.from_env({"APP_ENV": "test", "DEPENDENCY_MODE": "live", "LLM_PROVIDER": "fake"})
+    services = MemoryServices.from_database(
+        MemoryDatabase(MemoryDatabaseSettings(path=tmp_path / "memory.sqlite3")),
+        policy_version=settings.verification_policy_version,
+    )
+    verifier = RealVerifier(
+        policy_version=settings.verification_policy_version,
+        evidence_path=tmp_path / "evidence.sqlite3",
+    )
+    container = build_container(settings, memory=LiveMemoryAdapter(services), verifier=verifier)
+    app = create_app(settings, container=container, configure_logs=False)
+    app.state.memory_security = MemoryApiSecurity.build(
+        mode="required",
+        keys=[
+            {"principal": "agent_beta", "roles": ["agent"], "agent_id": "agent_beta", "token_sha256": hash_token(agent_key)},
+            {"principal": "curator_ops", "roles": ["curator"], "token_sha256": hash_token(curator_key)},
+        ],
+    )
+    client = TestClient(app)
+
+    assert client.post("/api/v1/agents/agent_beta/disable").status_code == 401
+    assert client.post(
+        "/api/v1/agents/agent_beta/disable",
+        headers={"Authorization": f"Bearer {agent_key}"},
+    ).status_code == 403
+    ok = client.post(
+        "/api/v1/agents/agent_beta/disable",
+        headers={"Authorization": f"Bearer {curator_key}"},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["enabled"] is False
+    ok_enable = client.post(
+        "/api/v1/agents/agent_beta/enable",
+        headers={"Authorization": f"Bearer {curator_key}"},
+    )
+    assert ok_enable.status_code == 200
+    assert ok_enable.json()["enabled"] is True

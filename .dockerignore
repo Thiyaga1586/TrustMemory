@@ -1,0 +1,50 @@
+# VCS & local environments
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# Node / local frontend build artifacts
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/.vite
+*.tsbuildinfo
+
+# Secrets & local env files (never bake into images)
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+
+# Runtime databases, logs, artifacts, and mutable local data
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-wal
+*.db-shm
+runs/
+artifacts/
+*.log
+
+# Exclude local data directories while keeping frozen read-only benchmark JSONs
+data/*
+!data/benchmark/
+!data/benchmark/*.json
+
+# OS / editors
+.vscode
+.idea
+.DS_Store
+Thumbs.db

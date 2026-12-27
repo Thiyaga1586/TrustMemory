@@ -538,3 +538,15 @@ includes an explicitly labelled deterministic SQLite example.
 The [latest integration review](docs/integration/UI_BACKEND_HANDOFF_REVIEW.md)
 records the merged backend revision, safety audit, actual local measurements,
 validation results and remaining replay/release dependencies.
+
+## AWS deployment package
+
+A self-contained single-node **AWS EC2 (Mumbai `ap-south-1`)** deployment package is included
+under `deploy/aws/` (CloudFormation, Dockerfiles, Compose, Caddy auto-HTTPS, and operational
+scripts for Ubuntu 24.04 LTS + Groq API):
+
+- [Friend Deployment Guide (step-by-step)](docs/AWS_FRIEND_DEPLOYMENT_GUIDE.md)
+- [AWS Account, Credits & Cost Planning](docs/AWS_ACCOUNT_AND_CREDITS.md)
+- [Operations Runbook](docs/AWS_OPERATIONS.md)
+- [Production Security Checklist](docs/AWS_SECURITY_CHECKLIST.md)
+- [Rollback & Disaster Recovery](docs/AWS_ROLLBACK_AND_RECOVERY.md)

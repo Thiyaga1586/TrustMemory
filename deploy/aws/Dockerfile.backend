@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1.7
+# Use Debian Trixie (SQLite 3.46.1+) so json_valid() CHECK constraints work with PRAGMA trusted_schema=OFF.
+# (Debian Bookworm ships SQLite 3.40.1 which rejects json_valid() in CHECK under trusted_schema=OFF.)
+FROM python:3.13-slim-trixie
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+# Ensure SQLite supports FTS5 and json_valid() CHECK constraints with trusted_schema=OFF (required by Member 2 DB).
+RUN python -c "import sqlite3; conn = sqlite3.connect(':memory:'); conn.execute('PRAGMA trusted_schema = OFF'); conn.execute('CREATE TABLE j (x TEXT CHECK (json_valid(x)))'); conn.execute('CREATE VIRTUAL TABLE t USING fts5(body)'); conn.close()"
+
+RUN groupadd --gid 10001 trustmemory \
+    && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/trustmemory --shell /usr/sbin/nologin trustmemory
+
+WORKDIR /app
+
+COPY pyproject.toml README.md ./
+COPY backend ./backend
+COPY data/benchmark ./data/benchmark
+
+# Install runtime dependencies only (no dev extras, no optional local semantic models).
+RUN pip install --no-cache-dir . \
+    && mkdir -p /data/memory /data/verification /data/evaluation \
+    && chown -R trustmemory:trustmemory /app /data
+
+USER trustmemory
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()"
+
+# Keep a single worker so SQLite writers and the in-memory run store stay coherent.
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips=127.0.0.1,172.16.0.0/12"]
